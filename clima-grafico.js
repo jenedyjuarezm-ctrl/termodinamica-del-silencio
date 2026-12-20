@@ -128,9 +128,9 @@ const GraficoClima = (() => {
                         order: 2,
                         borderRadius: { topLeft: 7, topRight: 7, bottomLeft: 2, bottomRight: 2 },
                         borderSkipped: false,
-                        maxBarThickness: 34,
-                        categoryPercentage: 0.82,
-                        barPercentage: 0.92,
+                        maxBarThickness: 48,
+                        categoryPercentage: 0.94,
+                        barPercentage: 0.96,
                         backgroundColor: (ctx) => colorBarra(ctx, ctx.dataIndex === obtenerSeleccionado()),
                         hoverBackgroundColor: (ctx) => colorBarra(ctx, true),
                         borderColor: (ctx) => (ctx.dataIndex === obtenerSeleccionado() ? '#fff7cc' : 'rgba(251, 191, 36, 0.18)'),
@@ -162,7 +162,7 @@ const GraficoClima = (() => {
                 maintainAspectRatio: false,
                 animation: animacion,
                 interaction: { mode: 'index', intersect: false },
-                layout: { padding: { top: 10, right: 4, bottom: 0, left: 0 } },
+                layout: { padding: { top: 14, right: 2, bottom: 0, left: 0 } },
                 plugins: {
                     legend: { display: false }, // la leyenda vive en HTML, más legible
                     tooltip: {

@@ -467,10 +467,11 @@ input[type=range].clima-slider:focus-visible {
     #modo-toggle { top: 64px; right: 10px; padding: 9px 11px; background: rgba(10,10,15,0.92); }
     .clima-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
     .clima-kpi { padding: 11px 12px; }
-    .chart-wrapper.clima-chart { height: 300px; padding: 12px 4px 6px; }
+    .clima-panel { margin-left: -12px; margin-right: -12px; padding: 16px 10px; }
+    .chart-wrapper.clima-chart { height: 340px; padding: 10px 2px 4px; }
     .clima-leyenda { font-size: 0.7rem; gap: 6px 16px; }
 }
 @media (max-width: 380px) {
-    .chart-wrapper.clima-chart { height: 280px; }
+    .chart-wrapper.clima-chart { height: 320px; }
     .clima-kpi-valor { font-size: 1.18rem; }
 }
