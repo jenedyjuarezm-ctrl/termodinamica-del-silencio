@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Resistencia de los Vatios | Experiencia de Datos</title>
+    <meta name="description" content="Termodinámica del Silencio: experiencia interactiva sobre la crisis eléctrica en Cuba y la autonomía solar (2020-2026), con datos ONEI, NASA POWER y OSINT, y una calculadora orientativa de autonomía ante apagones.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CU">
+    <meta property="og:title" content="La Resistencia de los Vatios | Termodinámica del Silencio">
+    <meta property="og:description" content="Un viaje inmersivo por la crisis y la resiliencia energética en Cuba (2020-2026): datos ONEI, NASA POWER y OSINT, testimonios N=32 y calculadora orientativa de autonomía ante apagones.">
+    <meta name="twitter:card" content="summary">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -12,6 +18,8 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="data/datos.js"></script>
+    <script defer src="calculadora.js"></script>
     <script defer src="app.js"></script>
 </head>
 <body>
@@ -70,7 +78,8 @@
                 <p class="stat-context">Cuba recibe hasta 6.7 kWh/m²/día. Pero el calor extremo del verano <strong>puede degradar</strong> el rendimiento de los semiconductores. <strong>Mueve el control para simular el año:</strong></p>
                 
                 <div class="climate-readout">
-                    <input type="range" id="month-slider" min="0" max="11" value="6">
+                    <label class="data-font" for="month-slider">Mes del año</label>
+                    <input type="range" id="month-slider" min="0" max="11" value="6" aria-label="Mes del año para la irradiancia y la temperatura">
                     <div class="climate-readout">
                         <span id="month-name" class="data-font">Julio</span>
                         <span>Irradiancia: <strong id="irradiancia-val">6.7</strong> kWh/m²</span>
@@ -88,12 +97,16 @@
             <div class="data-card border-cyan">
                 <p class="data-font label-cyan">// CAPA 5: LOS INVISIBLES (OSINT)</p>
                 <h2>El holograma de la resistencia</h2>
-                <p class="stat-context">Ante un sesgo de no respuesta institucional (90% de negativa estatal documentada), se pivotó a la Inteligencia de Fuentes Abiertas. La prensa permitió mapear 64 puntos de generación. Toca los nodos brillantes para inspeccionar los datos:</p>
+                <p class="stat-context">Ante un sesgo de no respuesta institucional (90% de negativa estatal documentada), se pivotó a la Inteligencia de Fuentes Abiertas. La prensa permitió reunir 64 registros de generación. Toca los nodos brillantes para inspeccionar cada registro:</p>
+                <div class="osint-leyenda data-font" role="note" aria-label="Leyenda del mapa OSINT">
+                    <span><span class="osint-leyenda-punto" aria-hidden="true"></span> Nodo = instalación de la lista OSINT interna (registro documentado en prensa; el enlace lleva a la portada del medio citado, no a la noticia concreta).</span>
+                    <span>La <strong>posición</strong> de cada nodo es <strong>ilustrativa y aleatoria</strong>: no es su ubicación geográfica ni un mapa de Cuba.</span>
+                </div>
                 
                 <div class="hologram-container" id="hologram-container">
                     <div class="hologram-lines"></div>
                 </div>
-                <div id="osint-info" class="osint-info data-font">SISTEMA EN ESPERA...</div>
+                <div id="osint-info" class="osint-info data-font" aria-live="polite">SISTEMA EN ESPERA...</div>
             </div>
         </section>
 
@@ -171,11 +184,11 @@
                 
                 <div class="simulator-controls">
                     <div class="control-group">
-                        <label>Paneles Solares: <span id="sim-kwp-text" class="data-font">2.0 kWp</span></label>
+                        <label for="sim-kwp">Paneles Solares: <span id="sim-kwp-text" class="data-font">2.0 kWp</span></label>
                         <input type="range" id="sim-kwp" min="1" max="10" step="0.5" value="2">
                     </div>
                     <div class="control-group">
-                        <label>Baterías (Litio): <span id="sim-bat-text" class="data-font">5 kWh</span></label>
+                        <label for="sim-bat">Baterías (Litio): <span id="sim-bat-text" class="data-font">5 kWh</span></label>
                         <input type="range" id="sim-bat" min="0" max="20" step="1" value="5">
                     </div>
                 </div>
@@ -183,6 +196,49 @@
                 <div class="sim-result-panel">
                     <h3 id="sim-status" style="color: var(--accent-danger);">SISTEMA INSUFICIENTE</h3>
                     <p id="sim-desc">No podrás mantener la nevera encendida durante la noche.</p>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 8.5 CALCULADORA DE AUTONOMÍA -->
+        <section class="scroll-section" id="calculadora-section">
+            <div class="data-card border-warm">
+                <p class="data-font label-warm">// CAPA 8.5: CALCULADORA DE AUTONOMÍA</p>
+                <h2>¿Cuánta batería necesitas para el apagón?</h2>
+                <p class="stat-context">Selecciona tus equipos esenciales y ajusta sus vatios. Los valores por defecto son <strong>orientativos</strong> (no son datos medidos del proyecto): sustitúyelos por los de la placa o el manual de tus equipos. Todos los supuestos del cálculo son visibles y editables.</p>
+
+                <fieldset class="calc-bloque">
+                    <legend class="data-font">Equipos esenciales (vatios orientativos, editables)</legend>
+                    <div id="calc-equipos"></div>
+                    <noscript><p>Activa JavaScript para usar la calculadora.</p></noscript>
+                </fieldset>
+
+                <fieldset class="calc-bloque">
+                    <legend class="data-font">Supuestos del cálculo (editables)</legend>
+                    <div class="calc-params">
+                        <label class="calc-campo" for="calc-horas">Horas de apagón a cubrir
+                            <input type="number" id="calc-horas" min="0.5" max="72" step="0.5" value="12"></label>
+                        <label class="calc-campo" for="calc-perdidas">Pérdidas del sistema (%: inversor, cables, batería)
+                            <input type="number" id="calc-perdidas" min="0" max="90" step="1" value="20"></label>
+                        <label class="calc-campo" for="calc-descarga">Descarga útil de la batería (% de su capacidad nominal)
+                            <input type="number" id="calc-descarga" min="10" max="100" step="5" value="80"></label>
+                        <label class="calc-campo" for="calc-margen">Margen de seguridad del rango (%)
+                            <input type="number" id="calc-margen" min="0" max="200" step="5" value="25"></label>
+                        <label class="calc-campo" for="calc-sol">Horas de sol pico al día (para reponer la energía)
+                            <input type="number" id="calc-sol" min="0.5" max="24" step="0.1" value="4.5"></label>
+                        <label class="calc-campo" for="calc-panel-w">Vatios por panel (Wp)
+                            <input type="number" id="calc-panel-w" min="10" step="10" value="550"></label>
+                    </div>
+                </fieldset>
+
+                <button type="button" id="calc-btn" class="calc-btn data-font">CALCULAR AUTONOMÍA</button>
+                <div id="calc-resultados" class="calc-resultados" aria-live="polite" aria-label="Resultados de la calculadora de autonomía"></div>
+
+                <div class="calc-limites">
+                    <p><strong>Cómo se calcula:</strong> consumo (Wh) = Σ vatios × cantidad × horas de apagón. La batería debe entregar ese consumo dividido entre (1 − pérdidas), y su capacidad nominal es esa energía dividida entre la descarga útil. Los paneles (kWp) son la energía a reponer dividida entre las horas de sol pico. El rango añade el margen de seguridad indicado. Como referencia, la capa NASA de esta página muestra irradiancias mensuales de 3,49 a 7,21 kWh/m²/día; ajusta las horas de sol pico a tu zona y época.</p>
+                    <p><strong>Límites:</strong> supone que cada equipo seleccionado consume sus vatios de forma constante durante todo el apagón. No modela picos de arranque (p. ej. el compresor del refrigerador), ciclos reales de encendido, nubosidad, orientación ni sombra de los paneles, ni el envejecimiento de la batería. El inversor debe además soportar la potencia simultánea y los picos, algo que esta calculadora no dimensiona.</p>
+                    <p class="calc-aviso"><strong>⚠️ Aviso:</strong> es una estimación orientativa para planificar. No sustituye a un instalador cualificado ni es asesoría eléctrica; cualquier instalación debe revisarla un profesional.</p>
                 </div>
             </div>
         </section>
@@ -198,7 +254,7 @@
                     <div id="terminal-output"></div>
                     <div class="terminal-input-line">
                         <span class="prompt">root@cuba-solar:~#</span>
-                        <input type="text" id="terminal-input" autocomplete="off" spellcheck="false">
+                        <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" aria-label="Comando de la terminal OSINT. Escribe help para ver los comandos.">
                     </div>
                 </div>
             </div>

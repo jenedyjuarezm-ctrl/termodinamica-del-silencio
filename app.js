@@ -45,7 +45,7 @@ if (musicBtn) musicBtn.addEventListener('click', () => {
 // INICIALIZACIÓN
 document.addEventListener('DOMContentLoaded', () => {
     const countElement = document.getElementById('view-count');
-    if (countElement) countElement.textContent = "32";
+    if (countElement) countElement.textContent = DATOS.interfaz.contadorVistas;
 
     // 3D
     try {
@@ -69,11 +69,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // GRÁFICAS
     if (typeof Chart !== 'undefined') {
         const ctxPara = document.getElementById('paradoxChart');
-        if(ctxPara) new Chart(ctxPara, { type: 'line', data: { labels: ['2020', '2021', '2022'], datasets: [{ label: 'Gen Total', data: [19070.9, 17965.5, 15732.1], borderColor: '#3b82f6', borderWidth: 3 }, { label: 'Gen FV', data: [260.8, 265.0, 241.5], borderColor: '#10b981', borderWidth: 3 }, { label: 'Potencia', data: [221.5, 241.8, 263.0], borderColor: '#ef4444', borderWidth: 3 }] }, options: { responsive: true, maintainAspectRatio: false } });
+        if(ctxPara) new Chart(ctxPara, { type: 'line', data: { labels: DATOS.paradojaOnei.anios, datasets: DATOS.paradojaOnei.series.map((serie, i) => ({ label: serie.etiqueta, data: serie.valores, borderColor: ['#3b82f6', '#10b981', '#ef4444'][i], borderWidth: 3 })) }, options: { responsive: true, maintainAspectRatio: false } });
 
         const ctxNasa = document.getElementById('nasaChart');
         if(ctxNasa) {
-            const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], irr = [3.55, 4.75, 5.60, 6.76, 7.21, 5.72, 6.84, 5.90, 5.74, 4.19, 3.94, 3.49], temp = [23.49, 21.70, 25.55, 25.77, 29.46, 28.08, 28.29, 28.63, 28.39, 26.71, 24.75, 23.12];
+            const meses = DATOS.climaNasa.meses.map(m => m.nombreCorto), irr = DATOS.climaNasa.meses.map(m => m.irradiancia), temp = DATOS.climaNasa.meses.map(m => m.temperatura);
             let nasaChart = new Chart(ctxNasa, { type: 'bar', data: { labels: meses, datasets: [{ type: 'bar', label: 'Irradiancia', data: irr, backgroundColor: irr.map((_, i) => i === 6 ? '#eab308' : 'rgba(234, 179, 8, 0.3)') }, { type: 'line', label: 'Temp', data: temp, borderColor: '#ec4899', borderWidth: 3, yAxisID: 'y1' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: 'kWh/m²', color: '#eab308' } }, y1: { position: 'right', title: { display: true, text: '°C', color: '#ec4899' }, grid: { drawOnChartArea: false } } } } });
             const slider = document.getElementById('month-slider');
             if(slider) slider.addEventListener('input', (e) => {
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nasaChart.data.datasets[0].backgroundColor = irr.map((_, idx) => idx === i ? '#eab308' : 'rgba(234, 179, 8, 0.3)');
                 if(document.getElementById('irradiancia-val')) document.getElementById('irradiancia-val').textContent = irr[i].toFixed(1);
                 if(document.getElementById('temp-val')) document.getElementById('temp-val').textContent = temp[i].toFixed(1);
-                if(document.getElementById('month-name')) document.getElementById('month-name').textContent = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][i];
+                if(document.getElementById('month-name')) document.getElementById('month-name').textContent = DATOS.climaNasa.meses[i].nombre;
                 let p = temp[i] > 25 ? -((temp[i] - 25) * 1.5).toFixed(0) : 0;
                 if(document.getElementById('loss-percent')) document.getElementById('loss-percent').textContent = `${p}%`;
                 nasaChart.update('none'); addWatts(2);
@@ -89,32 +89,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const ctxSector = document.getElementById('sectorChart');
-        if (ctxSector) new Chart(ctxSector, { type: 'bar', data: { labels: ['Residencias', 'Locales', 'Solineras'], datasets: [{ label: 'kWp', data: [2.0, 4.5, 40.0], backgroundColor: ['#10b981', '#ef4444', '#a855f7'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+        if (ctxSector) new Chart(ctxSector, { type: 'bar', data: { labels: DATOS.inversionPorSector.sectores.map(x => x.etiqueta), datasets: [{ label: 'kWp', data: DATOS.inversionPorSector.sectores.map(x => x.kwp), backgroundColor: ['#10b981', '#ef4444', '#a855f7'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
 
         const ctxMotive = document.getElementById('motivationChart');
-        if (ctxMotive) new Chart(ctxMotive, { type: 'bar', data: { labels: ['Supervivencia', 'Ahorro', 'Ambiental'], datasets: [{ label: 'N=32', data: [32, 5, 2], backgroundColor: ['#ef4444', '#3b82f6', '#10b981'] }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+        if (ctxMotive) new Chart(ctxMotive, { type: 'bar', data: { labels: DATOS.motivaciones.menciones.map(x => x.etiqueta), datasets: [{ label: 'N=' + DATOS.motivaciones.n, data: DATOS.motivaciones.menciones.map(x => x.menciones), backgroundColor: ['#ef4444', '#3b82f6', '#10b981'] }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
     }
 
     // OSINT
     const holo = document.getElementById('hologram-container'), info = document.getElementById('osint-info');
     if(holo && info) {
         info.innerHTML = "SISTEMA EN ESPERA... Toca un nodo.";
-        const records = [
-            ["El Girasol","Holguín","https://www.trabajadores.cu/"],["Virginia","Santa Clara","https://www.granma.cu/"],["El Rampeño","Vedado","https://www.acn.cu/"],["Solinera Cerro","Cerro","https://oncubanews.com/"],["Playa Mégano","Playa","https://www.efe.com/"],["Leos Sandino","Pinar del Río","https://okdiario.com/"],["Alemanes Express","Santa Clara","https://www.cibercuba.com/"],["Ciro Redondo","Ciego de Ávila","https://www.cibercuba.com/"],["Maisí","Guantánamo","https://www.cibercuba.com/"],["Imías","Guantánamo","https://www.cibercuba.com/"],["San Justo","Guantánamo","https://www.cibercuba.com/"],["Crombet","Guantánamo","https://www.cibercuba.com/"],["Guantánamo Cap","Guantánamo","https://www.cibercuba.com/"],["Villa Clara 1","Santa Clara","https://www.cibercuba.com/"],["Villa Clara 2","Camajuaní","https://www.cibercuba.com/"],["Villa Clara 3","Sagua","https://www.cibercuba.com/"],["Villa Clara 4","Placetas","https://www.cibercuba.com/"],["Villa Clara 5","Manicaragua","https://www.cibercuba.com/"],["Villa Clara 6","Ranchuelo","https://www.cibercuba.com/"],["Villa Clara 7","Remedios","https://www.cibercuba.com/"],["Villa Clara 8","Caibarién","https://www.cibercuba.com/"],["Villa Clara 9","Quemado","https://www.cibercuba.com/"],["Villa Clara 10","Encrucijada","https://www.cibercuba.com/"],["Villa Clara 11","Santo Domingo","https://www.cibercuba.com/"],["Villa Clara 12","Cifuentes","https://www.cibercuba.com/"],["Villa Clara 13","Santa Clara","https://www.cibercuba.com/"],["Holguín 2","Holguín","https://www.trabajadores.cu/"],["Holguín 3","Banes","https://www.trabajadores.cu/"],["Holguín 4","Antilla","https://www.trabajadores.cu/"],["Holguín 5","Mayarí","https://www.trabajadores.cu/"],["Holguín 6","Moa","https://www.trabajadores.cu/"],["Holguín 7","Gibara","https://www.trabajadores.cu/"],
-            ["ELAM","La Habana","https://www.pv-magazine-latam.com/"],["Aguas Habana","La Habana","https://www.acn.cu/"],["Cubaenergia","La Habana","https://www.pv-magazine-latam.com/"],["Ktech Energy","La Habana","https://ktechsolar.com/"],["RENOVA Trifásico","La Habana","https://renova.cu/"],["RENOVA Playa","Playa","https://renova.cu/"],["Estación 5ta Avenida","Guanabo","https://www.granma.cu/"],["Etecsa","Pinar del Río","https://www.trabajadores.cu/"],["Vo Thi Thang","Playa","https://vietnam.vn/"],["Vietnam Heroico","La Habana","https://vietnam.vn/"],["Le Van Tam","La Habana","https://vietnam.vn/"],["Nguyen Van Troi","Cerro","https://vietnam.vn/"],["Politécnico HCM","La Habana","https://vietnam.vn/"],["Finlay","La Habana","https://www.pv-magazine-latam.com/"],["Hosp Pediátrico","La Habana","https://www.pv-magazine-latam.com/"],["Bluesafe","La Habana","https://bluesafe.biz/"],["Cujae","Cotorro","https://www.mindus.gob.cu/"],["Parque Cujae","Cotorro","https://www.pv-magazine-latam.com/"],["UNAH","Mayabeque","https://www.acn.cu/"],["Policlínico Portuondo","Marianao","https://www.radiometropolitana.icrt.cu/"],["Mipyme Jolyni","La Habana","https://www.efe.com/"],["Cesáreo Fernández","Playa","https://vietnam.vn/"],["Nguyen Van Troi 10 Oct","10 de Octubre","https://vietnam.vn/"],["RENOVA Híbrido","La Habana","https://renova.cu/"],["RENOVA Marquesina","La Habana","https://renova.cu/"],["RENOVA Off-Grid","La Habana","https://renova.cu/"],["EXPOCUBA","Boyeros","https://www.cubadebate.cu/"],["Parque Naranjito","Boyeros","https://www.cubahora.cu/"],["Parque Guanabo","Habana Este","https://www.radioreloj.cu/"],["RENOVA 60kW","La Habana","https://renova.cu/"],["Ktech 36kW","La Habana","https://ktechsolar.com/"],["Estación Vía Blanca","Vía Blanca","https://www.granma.cu/"]
-        ];
-        for(let i=0; i<40; i++) {
-            const node = document.createElement('div'); node.className = 'holo-node';
-            node.style.left = `${Math.random() * 85 + 5}%`; node.style.top = `${Math.random() * 85 + 5}%`; node.style.cursor = 'pointer';
+        // Un nodo por registro de la lista OSINT (64). El registro de cada
+        // nodo es fijo; solo su posición en pantalla es ilustrativa y
+        // aleatoria, y así se etiqueta en la leyenda y en cada ficha.
+        DATOS.osint.registros.forEach((r) => {
+            const node = document.createElement('button');
+            node.type = 'button';
+            node.className = 'holo-node holo-node-registro';
+            node.style.left = `${Math.random() * 85 + 5}%`;
+            node.style.top = `${Math.random() * 85 + 5}%`;
+            node.setAttribute('aria-label', `Registro OSINT: ${r.nombre}, ${r.lugar}. Posición ilustrativa, no geográfica.`);
+            node.title = `${r.nombre} — registro OSINT (posición ilustrativa)`;
             const interactuar = (e) => {
                 if (e) e.preventDefault();
-                const r = records[Math.floor(Math.random() * records.length)];
-                info.innerHTML = `<div style="text-align: left; padding: 5px;"><div style="color: #00ff00; font-weight: bold;">⚡ ${r[0]}</div><div style="color: #aaa; font-size: 0.85em; margin-bottom: 8px;">📍 ${r[1]}</div><a href="${r[2]}" target="_blank" style="color: #00bfff; text-decoration: none; border-bottom: 1px dashed #00bfff; font-size: 0.85em;">[ 🔗 VERIFICAR FUENTE ]</a></div>`;
+                info.innerHTML = `<div style="text-align: left; padding: 5px;"><div style="color: #00ff00; font-weight: bold;">⚡ ${r.nombre}</div><div style="color: #aaa; font-size: 0.85em; margin-bottom: 8px;">📍 ${r.lugar}</div><div class="osint-badges"><span class="osint-badge osint-badge-registro">Registro OSINT (lista interna, prensa)</span><span class="osint-badge osint-badge-ilustrativo">Posición ilustrativa — no es su ubicación</span></div><a href="${r.fuenteUrl}" target="_blank" rel="noopener noreferrer" style="color: #00bfff; text-decoration: none; border-bottom: 1px dashed #00bfff; font-size: 0.85em;">[ 🔗 PORTADA DEL MEDIO CITADO ]</a></div>`;
                 addWatts(3);
             };
-            node.addEventListener('mouseenter', interactuar); node.addEventListener('touchstart', interactuar, {passive: false}); node.addEventListener('click', interactuar);
+            node.addEventListener('mouseenter', interactuar);
+            node.addEventListener('focus', interactuar);
+            node.addEventListener('touchstart', interactuar, {passive: false});
+            node.addEventListener('click', interactuar);
             holo.appendChild(node);
-        }
+        });
     }
 
     // SIMULADOR
@@ -130,6 +136,81 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if(simK && simB) { simK.addEventListener('input', updateSim); simB.addEventListener('input', updateSim); updateSim(); }
 
+
+    // CALCULADORA DE AUTONOMÍA (capa 8.5)
+    // La matemática vive en calculadora.js (funciones puras testeadas);
+    // aquí solo se construye el formulario desde DATOS.calculadora y se
+    // muestran los resultados. Los valores por defecto son orientativos.
+    const calcForm = document.getElementById('calc-equipos');
+    const calcResultados = document.getElementById('calc-resultados');
+    if (calcForm && calcResultados && typeof CalculadoraAutonomia !== 'undefined') {
+        const fmt = (n, dec) => n.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        DATOS.calculadora.equipos.forEach((equipo) => {
+            const fila = document.createElement('div');
+            fila.className = 'calc-equipo';
+            fila.innerHTML =
+                '<label class="calc-equipo-nombre" for="calc-sel-' + equipo.id + '">' +
+                '<input type="checkbox" id="calc-sel-' + equipo.id + '" data-calc-sel="' + equipo.id + '"' + (equipo.seleccionado ? ' checked' : '') + '> ' + equipo.nombre + '</label>' +
+                '<label class="calc-campo">Vatios (W) <input type="number" id="calc-w-' + equipo.id + '" data-calc-w="' + equipo.id + '" min="0" step="1" value="' + equipo.watts + '" aria-label="Vatios de ' + equipo.nombre + '"></label>' +
+                '<label class="calc-campo">Cantidad <input type="number" id="calc-cant-' + equipo.id + '" data-calc-cant="' + equipo.id + '" min="0" step="1" value="' + equipo.cantidad + '" aria-label="Cantidad de ' + equipo.nombre + '"></label>';
+            calcForm.appendChild(fila);
+        });
+        const params = DATOS.calculadora.parametros;
+        const camposParam = {
+            'calc-horas': params.horasApagon,
+            'calc-perdidas': params.perdidasPct,
+            'calc-descarga': params.descargaUtilPct,
+            'calc-margen': params.margenPct,
+            'calc-sol': params.horasSolPico,
+            'calc-panel-w': params.wattsPorPanel
+        };
+        Object.keys(camposParam).forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = camposParam[id];
+        });
+        const leerNumero = (id) => parseFloat(document.getElementById(id).value);
+        function actualizarCalculadora() {
+            try {
+                const equipos = DATOS.calculadora.equipos.map((equipo) => ({
+                    nombre: equipo.nombre,
+                    seleccionado: document.querySelector('[data-calc-sel="' + equipo.id + '"]').checked,
+                    watts: parseFloat(document.querySelector('[data-calc-w="' + equipo.id + '"]').value),
+                    cantidad: parseFloat(document.querySelector('[data-calc-cant="' + equipo.id + '"]').value)
+                }));
+                const r = CalculadoraAutonomia.calcularAutonomia({
+                    equipos,
+                    horasApagon: leerNumero('calc-horas'),
+                    perdidasPct: leerNumero('calc-perdidas'),
+                    descargaUtilPct: leerNumero('calc-descarga'),
+                    margenPct: leerNumero('calc-margen'),
+                    horasSolPico: leerNumero('calc-sol'),
+                    wattsPorPanel: leerNumero('calc-panel-w')
+                });
+                if (r.potenciaSeleccionadaW === 0) {
+                    calcResultados.innerHTML = '<p>Selecciona al menos un equipo para calcular tu autonomía.</p>';
+                    return;
+                }
+                calcResultados.innerHTML =
+                    '<ul class="calc-resultados-lista">' +
+                    '<li>Potencia simultánea seleccionada: <strong>' + fmt(r.potenciaSeleccionadaW, 0) + ' W</strong></li>' +
+                    '<li>Consumo durante el apagón: <strong>' + fmt(r.consumoWh, 0) + ' Wh</strong></li>' +
+                    '<li>Energía que debe entregar la batería (con las pérdidas declaradas): <strong>' + fmt(r.energiaAExtraerWh, 0) + ' Wh</strong></li>' +
+                    '<li>Batería orientativa: <strong>' + fmt(r.bateriaKwh.minimo, 2) + ' – ' + fmt(r.bateriaKwh.maximo, 2) + ' kWh</strong> nominales</li>' +
+                    '<li>Paneles orientativos: <strong>' + fmt(r.panelesKwp.minimo, 2) + ' – ' + fmt(r.panelesKwp.maximo, 2) + ' kWp</strong> (' + r.numeroPaneles.minimo + ' – ' + r.numeroPaneles.maximo + ' paneles del tamaño indicado)</li>' +
+                    '</ul>';
+            } catch (e) {
+                calcResultados.innerHTML = '<p role="alert">Revisa los valores: ' + e.message + '</p>';
+            }
+        }
+        document.querySelectorAll('#calculadora-section input').forEach((el) => {
+            el.addEventListener('input', actualizarCalculadora);
+            el.addEventListener('change', actualizarCalculadora);
+        });
+        const calcBtn = document.getElementById('calc-btn');
+        if (calcBtn) calcBtn.addEventListener('click', () => { actualizarCalculadora(); addWatts(3); });
+        actualizarCalculadora();
+    }
+
     // TERMINAL
     const tIn = document.getElementById('terminal-input'), tOut = document.getElementById('terminal-output');
     if(tOut) tOut.innerHTML = "SISTEMA v2.0\nEscribe 'help'.\n\n";
@@ -140,12 +221,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.key === 'Enter' || e.keyCode === 13) {
                 e.preventDefault(); const cmd = this.value.trim().toLowerCase(); this.value = '';
                 tOut.innerHTML += '<div style="margin-top: 5px;">root@cuba-solar:~# ' + cmd + '</div>';
-                const datosNasa = { ene: { irr: 3.55, temp: 23.49 }, feb: { irr: 4.75, temp: 21.70 }, mar: { irr: 5.60, temp: 25.55 }, abr: { irr: 6.76, temp: 25.77 }, may: { irr: 7.21, temp: 29.46 }, jun: { irr: 5.72, temp: 28.08 }, jul: { irr: 6.84, temp: 28.29 }, ago: { irr: 5.90, temp: 28.63 }, sep: { irr: 5.74, temp: 28.39 }, oct: { irr: 4.19, temp: 26.71 }, nov: { irr: 3.94, temp: 24.75 }, dic: { irr: 3.49, temp: 23.12 } };
+                const datosNasa = {}; DATOS.climaNasa.meses.forEach(m => { datosNasa[m.clave] = { irr: m.irradiancia, temp: m.temperatura }; });
                 if (cmd === 'clear') { tOut.innerHTML = ''; } 
                 else if (cmd === 'help') { tOut.innerHTML += '<div style="color: #00ff00; margin-bottom: 5px;">[ COMANDOS ]</div><div>- help: Lista.</div><div>- status: Sesgo.</div><div>- desclasificar: Datos.</div><div>- clima [mes]: NASA.</div><div>- onei: Paradoja.</div><div>- clear: Limpiar.</div><br>'; } 
-                else if (cmd === 'status') { tOut.innerHTML += '<div style="color: #fbbf24;">[!] Sesgo de no respuesta (90%).<br>[!] Pivotando a N=32 y OSINT N=64.</div><br>'; } 
-                else if (cmd === 'desclasificar') { tOut.innerHTML += '<div style="color: #f87171;">[!] ACCESO DENEGADO.<br>[OK] 32 registros primarios cargados.</div><br>'; } 
-                else if (cmd === 'onei') { tOut.innerHTML += '<div style="color: #3b82f6;">[ PARADOJA ONEI ]</div><div>- Gen Total: -17.5%</div><div>- Potencia FV: +18.7%</div><div>- Gen FV Real: -7.4%</div><br>'; } 
+                else if (cmd === 'status') { tOut.innerHTML += '<div style="color: #fbbf24;">[!] Sesgo de no respuesta (' + DATOS.metodologia.negativaEstatalPct + '%).<br>[!] Pivotando a N=' + DATOS.metodologia.encuestadosN + ' y OSINT N=' + DATOS.metodologia.registrosOsint + '.</div><br>'; } 
+                else if (cmd === 'desclasificar') { tOut.innerHTML += '<div style="color: #f87171;">[!] ACCESO DENEGADO.<br>[OK] ' + DATOS.metodologia.encuestadosN + ' registros primarios cargados.</div><br>'; } 
+                else if (cmd === 'onei') { const rp = DATOS.paradojaOnei.resumenPorcentual; tOut.innerHTML += '<div style="color: #3b82f6;">[ PARADOJA ONEI ]</div><div>- Gen Total: ' + rp.generacionTotalPct + '%</div><div>- Potencia FV: +' + rp.potenciaFvPct + '%</div><div>- Gen FV Real: ' + rp.generacionFvPct + '%</div><br>'; } 
                 else if (cmd.startsWith('clima')) {
                     const partes = cmd.split(' ').filter(p => p.length > 0); let mesInput = partes[1];
                     const mesesValidos = { 'ene': 'ene', 'enero': 'ene', 'feb': 'feb', 'febrero': 'feb', 'mar': 'mar', 'marzo': 'mar', 'abr': 'abr', 'abril': 'abr', 'may': 'may', 'mayo': 'may', 'jun': 'jun', 'junio': 'jun', 'jul': 'jul', 'julio': 'jul', 'ago': 'ago', 'agosto': 'ago', 'sep': 'sep', 'septiembre': 'sep', 'oct': 'oct', 'octubre': 'oct', 'nov': 'nov', 'noviembre': 'nov', 'dic': 'dic', 'diciembre': 'dic' };
@@ -165,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tEl = document.getElementById('typewriter-text');
     if(tEl) {
         let tI = 0, cI = 0, del = false;
-        const texts = ["“No lo compré por ecología. Para que no se dañe la carne.”", "“El sol es lo único gratis.”"];
+        const texts = DATOS.testimonios.textos;
         const type = () => {
             const cur = texts[tI];
             tEl.textContent = del ? cur.substring(0, cI - 1) : cur.substring(0, cI + 1);

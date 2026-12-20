@@ -9,6 +9,7 @@ Experiencia web narrativa e interactiva sobre la crisis eléctrica en Cuba y la 
 - Recorrido por capas (scroll) con estética de terminal: el colapso de la generación, la paradoja de la eficiencia según la ONEI, el clima según NASA POWER, el mapa OSINT de instalaciones solares, los testimonios de los 32 encuestados y la inversión por sector.
 - Gráficas interactivas (Chart.js), fondo de partículas 3D (Three.js), animaciones (GSAP) y música lofi generada en el navegador.
 - Simulador de resiliencia: ajusta paneles (kWp) y batería (kWh) para ver si un sistema aguantaría un apagón de 12 horas.
+- **Calculadora de autonomía** (capa 8.5): selecciona equipos esenciales con vatios editables, horas de apagón y supuestos visibles (pérdidas, descarga útil, margen, horas de sol pico, vatios por panel) y estima consumo (Wh), rango orientativo de batería (kWh) y de paneles (kWp y número de paneles).
 - Terminal OSINT con comandos: `help`, `status`, `desclasificar`, `onei`, `clima [mes]` y `clear`.
 - Simulación de apagón y sistema de «vatios» que se acumulan al interactuar.
 - Registro anónimo de interacciones mediante Supabase (solo tipo de evento y fecha).
@@ -21,15 +22,30 @@ Es una página estática, sin paso de compilación. Desde la carpeta del reposit
 python3 -m http.server 8000
 ```
 
-Y abrir <http://localhost:8000/>. Necesita conexión a Internet para cargar las librerías desde CDN (Three.js, GSAP, Chart.js, Supabase) y las fuentes de Google Fonts.
+Y abrir <http://localhost:8000/>. Necesita conexión a Internet para cargar las librerías desde CDN (Three.js, GSAP, Chart.js, Supabase) y las fuentes de Google Fonts. Los datos y la calculadora son archivos locales cargados con `<script>` (sin `fetch`), así que también funcionan abriendo `index.html` en local (`file://`) y en GitHub Pages; solo las librerías CDN requieren red.
 
 ## Estructura
 
-- `index.html` — estructura y textos de la experiencia.
+- `index.html` — estructura y textos de la experiencia (incluye meta description y OpenGraph).
 - `style.css` — estilos.
-- `app.js` — lógica, gráficas, terminal, simulador y datos de la experiencia.
-- `data/datos_web.json` — resumen reducido de algunos datos (metodología, paradoja, infraestructura, motivaciones).
+- `app.js` — lógica, gráficas, terminal, simulador e interfaz de la calculadora. Consume los datos de `data/datos.js`.
+- `data/datos.js` — **todos los datos de la experiencia** en una constante global `DATOS`, cada conjunto con su fuente y su estado (documentado, muestra N=32, OSINT, ilustrativo u orientativo). Se carga antes que `app.js`, sin `fetch`.
+- `calculadora.js` — matemática de la calculadora de autonomía en funciones puras, sin DOM ni dependencias; testeable con Node.
+- `tests/calculadora.test.js` — tests de la calculadora y de la extracción de datos. Ejecutar con `node --test` desde la raíz.
+- `data/datos_web.json` — resumen reducido heredado (metodología, paradoja, infraestructura, motivaciones). **La página ya no lo consume** y algunas de sus series no coinciden con las de `data/datos.js` (p. ej. su paradoja cubre 2020-2026 en porcentajes); queda pendiente reconciliarlo o retirarlo, sin tocar cifras a ciegas.
 - `Img/` — imágenes del proyecto.
+
+## Calculadora de autonomía: fórmula y supuestos
+
+- Consumo (Wh) = Σ (vatios × cantidad) de los equipos seleccionados × horas de apagón.
+- Energía que debe entregar la batería = consumo / (1 − pérdidas/100).
+- Capacidad nominal de batería (kWh) = esa energía / 1000 / (descarga útil/100).
+- Paneles (kWp) = energía a reponer (kWh) / horas de sol pico; el número de paneles redondea hacia arriba según los vatios por panel indicados.
+- El resultado se da como rango: valor calculado – valor × (1 + margen/100).
+
+Ejemplo con los valores por defecto (refrigerador 150 W + ventilador 60 W + luces LED 40 W + router 10 W + carga de teléfonos 15 W = 275 W; 12 h; pérdidas 20 %; descarga útil 80 %; margen 25 %; 4,5 h de sol pico; paneles de 550 Wp): consumo 3 300 Wh, energía a entregar 4 125 Wh, batería orientativa de **5,16 – 6,45 kWh** y paneles de **0,92 – 1,15 kWp** (2 – 3 paneles).
+
+Los vatios por defecto de cada equipo son **orientativos y editables**, no datos medidos del proyecto. La calculadora supone consumo constante durante todo el apagón y no modela picos de arranque, ciclos reales, nubosidad, orientación/sombra ni envejecimiento de la batería; tampoco dimensiona el inversor. Es una estimación para planificar: **no sustituye a un instalador cualificado ni es asesoría eléctrica**.
 
 ## Fuentes de datos (según consta en la propia página)
 
@@ -38,9 +54,15 @@ Y abrir <http://localhost:8000/>. Necesita conexión a Internet para cargar las 
 - **OSINT / prensa** — registros de instalaciones solares tomados de medios como Granma, Trabajadores, ACN, CiberCuba, EFE y pv magazine.
 - **Trabajo de campo propio** — 32 encuestas presenciales con validación fotográfica de equipos.
 
+La fuente y el estado de cada conjunto también están declarados dentro de `data/datos.js`, junto a los datos.
+
 ## ⚠️ Límites (importante)
 
-- La mayor parte de los datos de la experiencia está escrita directamente en `app.js`; `data/datos_web.json` solo contiene un resumen parcial. Actualizar una cifra exige editar el código.
-- El mapa OSINT es una **visualización ilustrativa**: los nodos se colocan en posiciones aleatorias y al tocarlos se muestra un registro elegido al azar de la lista interna. No es un mapa geográfico ni cada nodo está verificado uno a uno contra su fuente; los enlaces apuntan a la portada del medio citado, no a la noticia concreta.
+- El mapa OSINT etiqueta en la propia interfaz qué es dato y qué es ilustración: cada nodo corresponde a un registro fijo de la lista interna de 64 registros (documentados en prensa según el proyecto), pero su **posición en pantalla es ilustrativa y aleatoria**, no su ubicación geográfica. Los enlaces de cada ficha apuntan a la portada del medio citado, no a la noticia concreta, así que la verificación registro a registro sigue pendiente.
 - La muestra primaria (N=32) es no probabilística (bola de nieve) y hubo un 90% de negativa de datos por parte de centros estatales: los hallazgos son indicativos, no generalizaciones sobre toda Cuba.
 - El contador de visitas y algunos textos de la interfaz son elementos narrativos de la experiencia, no métricas en vivo.
+- `data/datos_web.json` es un resumen heredado que la página no consume y que no coincide en todo con `data/datos.js`; pendiente de reconciliar.
+
+## Supabase: revisar políticas RLS
+
+`app.js` incluye la clave *publishable* (anónima) de Supabase, que por diseño viaja en el cliente y es pública: la seguridad no depende de ocultarla, sino de las políticas **RLS (Row Level Security)** de la tabla `interactions`. Pendiente de revisar en el panel de Supabase que RLS esté activado y que el rol anónimo solo pueda **insertar** filas (sin `SELECT`, `UPDATE` ni `DELETE`), para que nadie pueda leer ni alterar los registros usando esa clave.
