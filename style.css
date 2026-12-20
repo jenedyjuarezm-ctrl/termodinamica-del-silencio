@@ -342,3 +342,135 @@ html.modo-tranquilo, html.movimiento-reducido { scroll-behavior: auto; }
 /* La intensidad se puede cambiar también con el apagón abierto */
 #modo-toggle { z-index: 10001; }
 #blackout-overlay { padding-top: 128px; }
+
+/* ============================================================
+   GRÁFICO CLIMÁTICO NASA: panel, tarjetas KPI, slider sol,
+   leyenda y controles fijos que no tapan la lectura.
+   ============================================================ */
+/* Velo superior: el texto se desvanece bajo los controles fijos en
+   vez de quedar cortado por ellos al hacer scroll. */
+body::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 128px;
+    background: linear-gradient(180deg, rgba(5,5,8,0.92) 0%, rgba(5,5,8,0.72) 55%, rgba(5,5,8,0) 100%);
+    pointer-events: none; z-index: 990;
+}
+#blackout-btn, #music-toggle { z-index: 1000; }
+.clima-panel {
+    margin-top: 22px; padding: clamp(16px, 4vw, 24px);
+    background: radial-gradient(120% 140% at 50% 0%, rgba(255,140,0,0.10) 0%, rgba(0,0,0,0.45) 55%);
+    border: 1px solid rgba(251,191,36,0.28); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.14), 0 18px 40px rgba(0,0,0,0.45);
+}
+.clima-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.clima-kpi {
+    padding: 12px 14px; border-radius: 12px; min-width: 0;
+    background: rgba(10,10,15,0.72); border: 1px solid var(--grid-line);
+}
+.clima-kpi-mes { border-top: 3px solid #fde68a; }
+.clima-kpi-sol { border-top: 3px solid var(--accent-warm); }
+.clima-kpi-temp { border-top: 3px solid #fb7185; }
+.clima-kpi-perdida { border-top: 3px solid var(--accent-danger); }
+.clima-kpi-etiqueta {
+    display: block; font-family: 'Space Mono', monospace; font-size: 0.66rem;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.clima-kpi-valor {
+    display: block; margin-top: 5px; color: #fff; line-height: 1.05;
+    font-family: 'Space Mono', monospace; font-size: clamp(1.25rem, 5.2vw, 1.7rem);
+    white-space: nowrap;
+}
+.clima-kpi-valor small { font-size: 0.62rem; color: var(--text-muted); letter-spacing: 0.02em; }
+.clima-kpi-sol .clima-kpi-valor { color: #fcd34d; }
+.clima-kpi-temp .clima-kpi-valor { color: #fda4af; }
+.clima-kpi-perdida .clima-kpi-valor { color: #ff7b7b; }
+.clima-slider-etiqueta {
+    display: block; margin: 20px 0 2px; color: var(--text-main);
+    font-size: 0.8rem; letter-spacing: 0.04em;
+}
+input[type=range].clima-slider {
+    --progreso: 54.5%;
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 48px; margin: 0; background: transparent; cursor: pointer;
+}
+input[type=range].clima-slider::-webkit-slider-runnable-track {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, #ea580c 0%, #f59e0b var(--progreso), rgba(255,255,255,0.14) var(--progreso));
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.7), 0 0 12px rgba(245,158,11,0.25);
+}
+input[type=range].clima-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 32px; height: 32px; margin-top: -11px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fff7cc 0%, #fde68a 32%, #f59e0b 68%, #ea580c 100%);
+    border: 2px solid #fff7cc;
+    box-shadow: 0 0 0 6px rgba(251,191,36,0.18), 0 0 22px rgba(251,191,36,0.85), 0 4px 10px rgba(0,0,0,0.6);
+}
+input[type=range].clima-slider::-moz-range-track {
+    height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14);
+}
+input[type=range].clima-slider::-moz-range-progress {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, #ea580c, #f59e0b);
+}
+input[type=range].clima-slider::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fff7cc 0%, #fde68a 32%, #f59e0b 68%, #ea580c 100%);
+    border: 2px solid #fff7cc;
+    box-shadow: 0 0 0 6px rgba(251,191,36,0.18), 0 0 22px rgba(251,191,36,0.85);
+}
+input[type=range].clima-slider:focus-visible {
+    outline: 2px solid var(--accent-cyan); outline-offset: 4px; border-radius: 999px;
+}
+.clima-estaciones {
+    display: flex; justify-content: space-between; margin-top: -4px;
+    color: var(--text-muted); font-size: 0.68rem; letter-spacing: 0.05em;
+}
+.clima-leyenda {
+    display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px;
+    color: var(--text-main); font-size: 0.74rem;
+}
+.clima-leyenda > span { display: inline-flex; align-items: center; gap: 9px; min-height: 24px; }
+.clima-leyenda-barra {
+    width: 16px; height: 16px; border-radius: 4px 4px 2px 2px; flex: none;
+    background: linear-gradient(180deg, #fde68a 0%, #f59e0b 60%, #ea580c 100%);
+    box-shadow: 0 0 10px rgba(251,191,36,0.55);
+}
+.clima-leyenda-linea {
+    width: 26px; height: 0; flex: none; position: relative;
+    border-top: 3px solid #fb7185; border-radius: 999px;
+}
+.clima-leyenda-linea::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 9px; height: 9px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff1f2; border: 2.5px solid #fb7185;
+}
+.chart-wrapper.clima-chart {
+    height: 320px; margin-top: 12px; padding: 14px 10px 8px;
+    background: radial-gradient(110% 120% at 50% 0%, rgba(251,191,36,0.08) 0%, rgba(0,0,0,0.5) 60%);
+    border: 1px solid rgba(251,191,36,0.30); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(253,230,138,0.12), inset 0 0 34px rgba(234,88,12,0.10), 0 16px 36px rgba(0,0,0,0.5);
+}
+.clima-anotacion {
+    margin-top: 14px; color: var(--text-muted); font-size: 0.76rem; line-height: 1.55;
+}
+.clima-anotacion:empty { display: none; }
+@media (max-width: 640px) {
+    body::before { height: 122px; }
+    /* Controles superiores compactos: ocupan menos y dejan leer. */
+    #blackout-btn {
+        top: 10px; left: 10px; max-width: calc(100vw - 150px);
+        font-size: 0.6rem; letter-spacing: 0.02em; padding: 9px 10px;
+        background: rgba(20,8,8,0.88);
+    }
+    #music-toggle { top: 10px; right: 10px; width: 46px; height: 46px; }
+    #modo-toggle { top: 64px; right: 10px; padding: 9px 11px; background: rgba(10,10,15,0.92); }
+    .clima-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .clima-kpi { padding: 11px 12px; }
+    .chart-wrapper.clima-chart { height: 300px; padding: 12px 4px 6px; }
+    .clima-leyenda { font-size: 0.7rem; gap: 6px 16px; }
+}
+@media (max-width: 380px) {
+    .chart-wrapper.clima-chart { height: 280px; }
+    .clima-kpi-valor { font-size: 1.18rem; }
+}

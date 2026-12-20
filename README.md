@@ -31,7 +31,8 @@ Y abrir <http://localhost:8000/>. Necesita conexión a Internet para cargar las 
 - `app.js` — lógica, gráficas, terminal, simulador e interfaz de la calculadora. Consume los datos de `data/datos.js`.
 - `data/datos.js` — **todos los datos de la experiencia** en una constante global `DATOS`, cada conjunto con su fuente y su estado (documentado, muestra N=32, OSINT, ilustrativo u orientativo). Se carga antes que `app.js`, sin `fetch`.
 - `calculadora.js` — matemática de la calculadora de autonomía en funciones puras, sin DOM ni dependencias; testeable con Node.
-- `tests/calculadora.test.js` — tests de la calculadora y de la extracción de datos. Ejecutar con `node --test` desde la raíz.
+- `clima-grafico.js` — configuración visual del gráfico climático NASA (gradientes, selección de mes, tooltip y anotación de extremos calculada desde `DATOS.climaNasa`), en funciones puras testeables; no modifica datos.
+- `tests/` — tests de la calculadora, de la entrada/modo tranquilo y del gráfico climático. Ejecutar con `node --test tests/calculadora.test.js tests/entrada.test.js tests/clima.test.js` desde la raíz.
 - `data/datos_web.json` — resumen reducido heredado (metodología, paradoja, infraestructura, motivaciones). **La página ya no lo consume** y algunas de sus series no coinciden con las de `data/datos.js` (p. ej. su paradoja cubre 2020-2026 en porcentajes); queda pendiente reconciliarlo o retirarlo, sin tocar cifras a ciegas.
 - `Img/` — imágenes del proyecto.
 

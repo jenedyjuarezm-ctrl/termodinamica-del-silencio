@@ -20,6 +20,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="data/datos.js"></script>
     <script defer src="calculadora.js"></script>
+    <script defer src="clima-grafico.js"></script>
     <script defer src="experiencia.js"></script>
     <script defer src="simulador-apagon.js"></script>
     <script defer src="app.js"></script>
@@ -159,18 +160,37 @@
                 <h2>Sol de sobra, calor letal</h2>
                 <p class="stat-context">Cuba recibe hasta 6.7 kWh/m²/día. Pero el calor extremo del verano <strong>puede degradar</strong> el rendimiento de los semiconductores. <strong>Mueve el control para simular el año:</strong></p>
                 
-                <div class="climate-readout">
-                    <label class="data-font" for="month-slider">Mes del año</label>
-                    <input type="range" id="month-slider" min="0" max="11" value="6" aria-label="Mes del año para la irradiancia y la temperatura">
-                    <div class="climate-readout">
-                        <span id="month-name" class="data-font">Julio</span>
-                        <span>Irradiancia: <strong id="irradiancia-val">6.7</strong> kWh/m²</span>
-                        <span>Temperatura: <strong id="temp-val" style="color: var(--accent-danger)">28.4</strong> °C</span>
-                        <span>Pérdida de eficiencia: <strong id="loss-percent" style="color: var(--accent-danger)">-15%</strong></span>
+                <div class="clima-panel">
+                    <div class="clima-kpis" aria-live="polite">
+                        <div class="clima-kpi clima-kpi-mes">
+                            <span class="clima-kpi-etiqueta">Mes</span>
+                            <strong id="month-name" class="clima-kpi-valor">Julio</strong>
+                        </div>
+                        <div class="clima-kpi clima-kpi-sol">
+                            <span class="clima-kpi-etiqueta">☀ Irradiancia</span>
+                            <strong class="clima-kpi-valor"><span id="irradiancia-val">6,8</span><small> kWh/m²/día</small></strong>
+                        </div>
+                        <div class="clima-kpi clima-kpi-temp">
+                            <span class="clima-kpi-etiqueta">🌡 Temperatura</span>
+                            <strong class="clima-kpi-valor"><span id="temp-val">28,3</span><small> °C</small></strong>
+                        </div>
+                        <div class="clima-kpi clima-kpi-perdida">
+                            <span class="clima-kpi-etiqueta">Pérdida de eficiencia</span>
+                            <strong id="loss-percent" class="clima-kpi-valor">-5%</strong>
+                        </div>
                     </div>
+                    <label class="data-font clima-slider-etiqueta" for="month-slider">Desliza para recorrer el año</label>
+                    <input type="range" id="month-slider" class="clima-slider" min="0" max="11" step="1" value="6" aria-label="Mes del año para la irradiancia y la temperatura" aria-valuetext="Julio">
+                    <div class="clima-estaciones data-font" aria-hidden="true">
+                        <span>Ene</span><span>Abr</span><span>Jul</span><span>Oct</span><span>Dic</span>
+                    </div>
+                    <div class="clima-leyenda data-font" role="note" aria-label="Leyenda del gráfico climático">
+                        <span><span class="clima-leyenda-barra" aria-hidden="true"></span>Barras · Irradiancia (kWh/m²/día)</span>
+                        <span><span class="clima-leyenda-linea" aria-hidden="true"></span>Línea · Temperatura (°C)</span>
+                    </div>
+                    <div class="chart-wrapper clima-chart"><canvas id="nasaChart" role="img" aria-label="Gráfico de barras de irradiancia solar mensual y línea de temperatura media mensual según NASA POWER. Usa el control de mes para ver los valores de cada mes en las tarjetas superiores.">Gráfico climático mensual: irradiancia solar y temperatura según NASA POWER.</canvas></div>
+                    <p id="clima-anotacion" class="clima-anotacion data-font"></p>
                 </div>
-                <!-- Gráfica 2 Corregida -->
-                <div class="chart-wrapper" style="height: 210px; margin-top: 15px;"><canvas id="nasaChart"></canvas></div>
             </div>
         </section>
 

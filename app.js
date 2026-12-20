@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // GRÁFICAS (Chart.js por CDN: cada una aislada; sin CDN se avisa en
     // su hueco y el texto de la sección sigue contando lo mismo)
     seguro('gráficas', () => {
-        const animacion = experiencia.movimientoReducido() ? false : { duration: 700 };
+        const animacion = (experiencia.movimientoReducido() || experiencia.esTranquilo()) ? false : { duration: 700, easing: 'easeOutQuart' };
         const avisarSinGrafica = (canvas) => {
             const envoltorio = canvas && canvas.parentElement;
             if (!envoltorio || typeof document.createElement !== 'function') return;
@@ -196,22 +196,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
         crearGrafica('paradoxChart', { type: 'line', data: { labels: DATOS.paradojaOnei.anios, datasets: DATOS.paradojaOnei.series.map((serie, i) => ({ label: serie.etiqueta, data: serie.valores, borderColor: ['#3b82f6', '#10b981', '#ef4444'][i], borderWidth: 3 })) }, options: { responsive: true, maintainAspectRatio: false, animation: animacion } });
 
-        const meses = DATOS.climaNasa.meses.map(m => m.nombreCorto), irr = DATOS.climaNasa.meses.map(m => m.irradiancia), temp = DATOS.climaNasa.meses.map(m => m.temperatura);
-        const nasaChart = crearGrafica('nasaChart', { type: 'bar', data: { labels: meses, datasets: [{ type: 'bar', label: 'Irradiancia', data: irr, backgroundColor: irr.map((_, i) => i === 6 ? '#eab308' : 'rgba(234, 179, 8, 0.3)') }, { type: 'line', label: 'Temp', data: temp, borderColor: '#ec4899', borderWidth: 3, yAxisID: 'y1' }] }, options: { responsive: true, maintainAspectRatio: false, animation: animacion, plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: 'kWh/m²', color: '#eab308' } }, y1: { position: 'right', title: { display: true, text: '°C', color: '#ec4899' }, grid: { drawOnChartArea: false } } } } });
-        // El control de meses funciona aunque Chart.js no haya cargado.
+        const mesesClima = DATOS.climaNasa.meses;
+        const irr = mesesClima.map(m => m.irradiancia), temp = mesesClima.map(m => m.temperatura);
+        let mesSeleccionado = 6;
+        const hayGraficoClima = typeof GraficoClima !== 'undefined' && !!GraficoClima;
+        const nasaChart = hayGraficoClima
+            ? crearGrafica('nasaChart', GraficoClima.crearConfiguracion(mesesClima, () => mesSeleccionado, animacion))
+            : (avisarSinGrafica(document.getElementById('nasaChart')), null);
+        const anotacionClima = document.getElementById('clima-anotacion');
+        if (anotacionClima && hayGraficoClima) anotacionClima.textContent = GraficoClima.anotacion(mesesClima);
+        // El control de meses funciona aunque Chart.js no haya cargado:
+        // tarjetas, slider y anotación se actualizan igual.
         const slider = document.getElementById('month-slider');
-        if (slider) slider.addEventListener('input', (e) => {
-            const i = parseInt(e.target.value);
-            if (!DATOS.climaNasa.meses[i]) return;
-            if (document.getElementById('irradiancia-val')) document.getElementById('irradiancia-val').textContent = irr[i].toFixed(1);
-            if(document.getElementById('temp-val')) document.getElementById('temp-val').textContent = temp[i].toFixed(1);
-            if(document.getElementById('month-name')) document.getElementById('month-name').textContent = DATOS.climaNasa.meses[i].nombre;
-            let p = temp[i] > 25 ? -((temp[i] - 25) * 1.5).toFixed(0) : 0;
-            if(document.getElementById('loss-percent')) document.getElementById('loss-percent').textContent = `${p}%`;
-            if (nasaChart) {
-                nasaChart.data.datasets[0].backgroundColor = irr.map((_, idx) => idx === i ? '#eab308' : 'rgba(234, 179, 8, 0.3)');
-                nasaChart.update('none');
+        const actualizarClima = (i) => {
+            if (!mesesClima[i]) return;
+            mesSeleccionado = i;
+            const fmt = hayGraficoClima ? GraficoClima.formatear : (n) => Number(n).toFixed(1);
+            if (document.getElementById('irradiancia-val')) document.getElementById('irradiancia-val').textContent = fmt(irr[i]);
+            if (document.getElementById('temp-val')) document.getElementById('temp-val').textContent = fmt(temp[i]);
+            if (document.getElementById('month-name')) document.getElementById('month-name').textContent = mesesClima[i].nombre;
+            const perdida = hayGraficoClima ? GraficoClima.perdidaEficiencia(temp[i]) : (temp[i] > 25 ? -Math.round((temp[i] - 25) * 1.5) : 0);
+            if (document.getElementById('loss-percent')) document.getElementById('loss-percent').textContent = `${perdida}%`;
+            if (slider) {
+                if (slider.style && typeof slider.style.setProperty === 'function') slider.style.setProperty('--progreso', `${(i / (mesesClima.length - 1)) * 100}%`);
+                slider.setAttribute('aria-valuetext', mesesClima[i].nombre);
             }
+            if (nasaChart) nasaChart.update('none');
+        };
+        actualizarClima(slider ? parseInt(slider.value, 10) || 0 : mesSeleccionado);
+        if (slider) slider.addEventListener('input', (e) => {
+            actualizarClima(parseInt(e.target.value, 10));
             addWatts(2);
         });
 
