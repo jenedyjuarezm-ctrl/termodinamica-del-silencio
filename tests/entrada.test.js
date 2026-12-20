@@ -187,7 +187,7 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
         envoltorio.appendChild(crear('canvas', id));
     }
 
-    let observador = null;
+    const observadores = [];
     const sandbox = {
         console, setTimeout, clearTimeout, setInterval, clearInterval,
         document: documento,
@@ -199,8 +199,8 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
     sandbox.localStorage = almacen;
     sandbox.matchMedia = () => ({ matches: prefiereReducido, addEventListener() {}, addListener() {} });
     sandbox.IntersectionObserver = class {
-        constructor(callback) { this.callback = callback; observador = this; }
-        observe() {}
+        constructor(callback) { this.callback = callback; this.observados = []; observadores.push(this); }
+        observe(el) { this.observados.push(el); }
     };
     sandbox.addEventListener = () => {};
     if (conThree) {
@@ -229,7 +229,7 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
     }
     // Por defecto sin THREE, sin gsap, sin Chart, sin supabase: CDN caídos.
 
-    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'paradoja-grafico.js', 'mision-terminal.js', 'despacho-terminal.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
+    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'paradoja-grafico.js', 'mision-terminal.js', 'despacho-terminal.js', 'ruta-guiada.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
         .map((archivo) => fs.readFileSync(path.join(raiz, archivo), 'utf8'))
         .join('\n;\n');
     vm.runInNewContext(codigo, sandbox, { filename: 'scripts-locales.js' });
@@ -239,7 +239,8 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
     return {
         sandbox, documento, registro, enlacesIndice,
         elemento: (id) => registro.get(id),
-        observador: () => observador,
+        observador: () => observadores[0],
+        observadores: () => observadores,
         dispararDocumento: (tipo) => (oyentesDocumento.get(tipo) || []).forEach((fn) => fn())
     };
 }
@@ -298,6 +299,13 @@ test('segunda visita: no hay bienvenida y el modo tranquilo persiste', () => {
     assert.ok(enlaceMapa.classList.contains('activa'));
     assert.equal(enlaceMapa.getAttribute('aria-current'), 'true');
     assert.equal(pagina.enlacesIndice[0].getAttribute('aria-current'), null);
+
+    // La ruta guiada marca la capa visitada y guarda el progreso.
+    const obsRuta = pagina.observadores().find((o) => o.observados.length === 12);
+    assert.ok(obsRuta, 'la ruta observa las 12 capas');
+    obsRuta.callback([{ isIntersecting: true, target: { id: 'mapa' } }]);
+    assert.equal(pagina.elemento('ruta-mini').textContent, '1/12');
+    assert.match(almacen.getItem('termodinamica-ruta-v1'), /mapa/);
 
     // Y el modo se puede cambiar en cualquier momento.
     pagina.elemento('modo-toggle').disparar('click');

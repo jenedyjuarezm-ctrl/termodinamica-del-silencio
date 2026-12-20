@@ -6,6 +6,7 @@ Experiencia web narrativa e interactiva sobre la crisis eléctrica en Cuba y la 
 
 ## Qué hace
 
+- **Ruta guiada** que cose la experiencia: en el hero, «Empieza aquí» con tres caminos según intención y tiempo (la historia completa, recomendada; solo la calculadora; o jugar en la terminal), un mapa de las 12 capas en orden con qué descubrirás en cada una, tiempo estimado y progreso guardado en el navegador («Continuar donde ibas»), una frase puente al final de cada capa que lleva a la siguiente y un cierre del recorrido que invita a la calculadora, a los dos modos de la terminal y a compartir. Sin bloquear el scroll libre.
 - Recorrido por capas (scroll) con estética de terminal: el colapso de la generación, la paradoja de la eficiencia según la ONEI, el clima según NASA POWER, el mapa OSINT de instalaciones solares, los testimonios de los 32 encuestados y la inversión por sector.
 - Gráficas interactivas (Chart.js), fondo de partículas 3D (Three.js), animaciones (GSAP) y música lofi generada en el navegador.
 - La paradoja ONEI se grafica indexada a 2020 = 100 (potencia instalada frente a generación), porque en valores crudos las escalas son incompatibles y la divergencia no se ve; el tooltip muestra también el valor registrado.
@@ -36,8 +37,9 @@ Y abrir <http://localhost:8000/>. Necesita conexión a Internet para cargar las 
 - `clima-grafico.js` — configuración visual del gráfico climático NASA (gradientes, selección de mes, tooltip y anotación de extremos calculada desde `DATOS.climaNasa`), en funciones puras testeables; no modifica datos.
 - `paradoja-grafico.js` — configuración visual de la paradoja ONEI indexada a 2020 = 100, en funciones puras testeables; no modifica datos.
 - `mision-terminal.js` — lógica pura de la misión de rescate de datos (estado, comandos con sugerencia, coste/drenaje de batería, rangos, expediente, dossier en texto y persistencia validada); las evidencias se derivan de `DATOS` al recuperarse, sin cifras copiadas.
+- `ruta-guiada.js` — lógica pura de la ruta guiada (caminos de entrada, capas en orden con puentes, progreso, siguiente capa y persistencia validada); no añade datos.
 - `despacho-terminal.js` — lógica pura del turno de despacho (rondas/eventos ilustrativos, validación de presupuesto, consecuencias, acumulado, parte de turno en texto y persistencia validada); escenario ilustrativo, sin datos reales de despacho.
-- `tests/` — tests de la calculadora, de la entrada/modo tranquilo, de los gráficos climático y de la paradoja, y de la misión y el turno de despacho de la terminal. Ejecutar con `node --test tests/*.test.js` desde la raíz.
+- `tests/` — tests de la calculadora, de la entrada/modo tranquilo, de los gráficos climático y de la paradoja, de la misión y el turno de despacho de la terminal, y de la ruta guiada. Ejecutar con `node --test tests/*.test.js` desde la raíz.
 - `data/datos_web.json` — resumen reducido heredado (metodología, paradoja, infraestructura, motivaciones). **La página ya no lo consume** y algunas de sus series no coinciden con las de `data/datos.js` (p. ej. su paradoja cubre 2020-2026 en porcentajes); queda pendiente reconciliarlo o retirarlo, sin tocar cifras a ciegas.
 - `Img/` — imágenes del proyecto.
 

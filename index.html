@@ -12,21 +12,22 @@
     <meta name="twitter:card" content="summary">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261220-despacho1">
+    <link rel="stylesheet" href="style.css?v=20261220-ruta1">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="data/datos.js?v=20261220-despacho1"></script>
-    <script defer src="calculadora.js?v=20261220-despacho1"></script>
-    <script defer src="clima-grafico.js?v=20261220-despacho1"></script>
-    <script defer src="paradoja-grafico.js?v=20261220-despacho1"></script>
-    <script defer src="mision-terminal.js?v=20261220-despacho1"></script>
-    <script defer src="despacho-terminal.js?v=20261220-despacho1"></script>
-    <script defer src="experiencia.js?v=20261220-despacho1"></script>
-    <script defer src="simulador-apagon.js?v=20261220-despacho1"></script>
-    <script defer src="app.js?v=20261220-despacho1"></script>
+    <script defer src="data/datos.js?v=20261220-ruta1"></script>
+    <script defer src="calculadora.js?v=20261220-ruta1"></script>
+    <script defer src="clima-grafico.js?v=20261220-ruta1"></script>
+    <script defer src="paradoja-grafico.js?v=20261220-ruta1"></script>
+    <script defer src="mision-terminal.js?v=20261220-ruta1"></script>
+    <script defer src="despacho-terminal.js?v=20261220-ruta1"></script>
+    <script defer src="ruta-guiada.js?v=20261220-ruta1"></script>
+    <script defer src="experiencia.js?v=20261220-ruta1"></script>
+    <script defer src="simulador-apagon.js?v=20261220-ruta1"></script>
+    <script defer src="app.js?v=20261220-ruta1"></script>
 </head>
 <body>
     <a class="saltar-contenido data-font" href="#contenido">Saltar al contenido</a>
@@ -68,6 +69,7 @@
         <a href="#mapa">Mapa</a>
         <a href="#calculadora-section">Calculadora</a>
         <a href="#terminal">Terminal</a>
+        <span id="ruta-mini" class="ruta-mini" role="status" aria-label="Progreso del recorrido">0/12</span>
     </nav>
     <div id="canvas-container" aria-hidden="true"></div>
     <div id="visitor-counter" class="data-font"><span class="radar-icon">📡</span> <span id="view-count">...</span> VISTAS</div>
@@ -128,12 +130,49 @@
                 <h1 class="hero-title glitch" data-text="DE LOS VATIOS">DE LOS VATIOS</h1>
             </div>
             <p class="hero-subtitle">Termodinámica del Silencio: Un viaje inmersivo por la crisis y la resiliencia energética en Cuba (2020-2026).</p>
-            <div class="hero-acciones">
-                <a class="hero-cta hero-cta-calculadora data-font" href="#calculadora-section">Ir a la calculadora ↓</a>
-                <button type="button" id="hero-apagon" class="hero-cta hero-cta-apagon data-font">⚡ Probar el apagón en vivo</button>
-                <a class="hero-cta hero-cta-historia data-font" href="#datos">Empezar la historia</a>
+            <div class="ruta-empieza" aria-labelledby="ruta-empieza-titulo">
+                <p class="data-font ruta-empieza-titulo" id="ruta-empieza-titulo">// EMPIEZA AQUÍ · ELIGE TU CAMINO</p>
+                <div class="ruta-caminos">
+                    <a class="ruta-camino ruta-camino-recomendado" href="#datos">
+                        <strong>La historia completa <span class="ruta-recomendado data-font">recomendado</span></strong>
+                        <span>El recorrido capa a capa, con tu progreso guardado para parar y continuar.</span>
+                        <span class="data-font ruta-camino-tiempo">~12 min, a tu ritmo →</span>
+                    </a>
+                    <a class="ruta-camino" href="#calculadora-section">
+                        <strong>Solo quiero la calculadora</strong>
+                        <span>Directo a lo útil: cuánta batería necesitas para el apagón.</span>
+                        <span class="data-font ruta-camino-tiempo">~2 min →</span>
+                    </a>
+                    <a class="ruta-camino" href="#terminal">
+                        <strong>Quiero jugar</strong>
+                        <span>La terminal: rescata los datos o reparte la energía de una noche.</span>
+                        <span class="data-font ruta-camino-tiempo">~5 min →</span>
+                    </a>
+                </div>
+                <p class="ruta-continuar" id="ruta-continuar" hidden>
+                    <a class="data-font" id="ruta-continuar-enlace" href="#datos">▶ Continuar donde ibas</a>
+                    <span class="data-font" id="ruta-continuar-progreso"></span>
+                </p>
+                <div class="hero-acciones">
+                    <button type="button" id="hero-apagon" class="hero-cta hero-cta-apagon data-font">⚡ Probar el apagón en vivo</button>
+                </div>
             </div>
-            <div class="scroll-hint data-font">[ INICIAR PROTOCOLO DE EXPLORACIÓN ]</div>
+            <div class="scroll-hint data-font">[ O BAJA Y EXPLORA A TU MANERA ]</div>
+        </section>
+
+        <!-- MAPA DE RUTA -->
+        <section class="scroll-section ruta-mapa-seccion" id="ruta">
+            <div class="data-card border-warm ruta-mapa">
+                <p class="data-font label-warm">// MAPA DE RUTA</p>
+                <h2>El recorrido, capa a capa</h2>
+                <p class="stat-context">Doce capas en orden: la historia, los datos, lo útil y el juego. Toca cualquiera para saltar a ella; tu progreso se guarda en este navegador.</p>
+                <p class="ruta-progreso data-font" id="ruta-progreso" role="status" aria-live="polite">0 de 12 capas</p>
+                <div class="ruta-barra" role="progressbar" aria-label="Progreso del recorrido" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="ruta-barra">
+                    <div class="ruta-barra-relleno" id="ruta-barra-relleno"></div>
+                </div>
+                <ol class="ruta-lista" id="ruta-lista"></ol>
+                <noscript><p class="stat-context">Activa JavaScript para ver el mapa con tu progreso; el índice inferior sigue llevando a cada sección.</p></noscript>
+            </div>
         </section>
 
         <!-- 2. EL COLAPSO -->
@@ -146,7 +185,7 @@
         </section>
 
         <!-- 3. LA PARADOJA (ONEI) -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="paradoja">
             <div class="data-card border-cyan">
                 <p class="data-font label-cyan">// CAPA 3: LA PARADOJA DE LA EFICIENCIA</p>
                 <h2>El Estado instala, pero no genera</h2>
@@ -160,7 +199,7 @@
         </section>
 
         <!-- 4. EL CLIMA (NASA) -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="clima">
             <div class="data-card border-warm">
                 <p class="data-font label-warm">// CAPA 4: LA TRAMPA TERMODINÁMICA (NASA)</p>
                 <h2>Sol de sobra, calor letal</h2>
@@ -232,7 +271,7 @@
         </section>
 
         <!-- 6.5 SECTORES (Gráfica 3 del informe) -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="inversion">
             <div class="data-card border-cyan">
                 <p class="data-font label-cyan">// CAPA 6.5: INVERSIÓN POR SECTOR</p>
                 <h2>Residencias vs. Locales vs. Solineras</h2>
@@ -242,7 +281,7 @@
         </section>
 
         <!-- 6.6. MOTIVACIONES (Gráfica 5 del informe) -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="motivacion">
             <div class="data-card border-danger">
                 <p class="data-font label-danger">// CAPA 6.6: LA VERDADERA MOTIVACIÓN</p>
                 <h2>¿Por qué invierten los cubanos?</h2>
@@ -284,7 +323,7 @@
         </section>
 
         <!-- 8. SIMULADOR -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="simulador">
             <div class="data-card border-cyan">
                 <p class="data-font label-cyan">// CAPA 8: SIMULADOR DE RESILIENCIA</p>
                 <h2>Diseña tu propio sistema</h2>
@@ -459,7 +498,7 @@
         </section>
 
         <!-- 10. BÓVEDA Y FOOTER -->
-        <section class="scroll-section">
+        <section class="scroll-section" id="boveda">
             <div class="data-card border-muted">
                 <p class="data-font label-muted">// CAPA 10: BÓVEDA DE DATOS</p>
                 <h2>Trazabilidad Absoluta</h2>
@@ -469,6 +508,18 @@
                     <details><summary>📰 Fuentes OSINT (Prensa)</summary><p>CiberCuba, Trabajadores, Granma, EFE, pv magazine, ACN. 64 registros.</p></details>                    
                     <details><summary>🛠️ Ingeniería de Datos</summary><p>Pipeline ETL en Python. Resolución de dependencias binarias.</p></details>
                     <details><summary>⚠️ Limitaciones del Estudio</summary><p>Muestra primaria N=32 no probabilística (bola de nieve). Sesgo de no respuesta estatal del 90%. Los hallazgos presentados son indicativos y no deben interpretarse como generalizaciones absolutas de la población cubana.</p></details>             
+                </div>
+
+                <div class="ruta-cierre" id="ruta-cierre" hidden>
+                    <p class="data-font label-warm">// RECORRIDO COMPLETO</p>
+                    <h3>Ya viste la historia entera 🌞</h3>
+                    <p>Del colapso a la bóveda: sabes qué pasó, qué se puede afirmar y qué no. Lo que sigue es tuyo: calcula tu autonomía, rescata los datos o reparte la energía de una noche, y comparte la experiencia con quien la necesite.</p>
+                    <div class="ruta-cierre-acciones">
+                        <a class="hero-cta hero-cta-calculadora data-font" href="#calculadora-section">Ir a la calculadora</a>
+                        <a class="hero-cta hero-cta-historia data-font" href="#terminal">Jugar en la terminal</a>
+                        <button type="button" id="ruta-compartir" class="hero-cta hero-cta-historia data-font">↗ Compartir</button>
+                    </div>
+                    <p class="ruta-cierre-aviso data-font" id="ruta-cierre-aviso" role="status" aria-live="polite"></p>
                 </div>
             </div>
             

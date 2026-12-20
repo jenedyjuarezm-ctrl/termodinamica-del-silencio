@@ -1159,6 +1159,188 @@ document.addEventListener('DOMContentLoaded', () => {
       pintar();
     });
 
+// RUTA GUIADA: caminos de entrada, mapa de capas con progreso,
+    // puentes entre secciones y cierre del recorrido. La lógica pura
+    // vive en ruta-guiada.js; aquí solo se cablea el DOM.
+    seguro('ruta-guiada', () => {
+        if (typeof RutaGuiada === 'undefined') return;
+        const memoria = {};
+        const leer = () => {
+            try { return window.localStorage.getItem(RutaGuiada.CLAVE_ALMACEN); }
+            catch (e) { return memoria[RutaGuiada.CLAVE_ALMACEN] || null; }
+        };
+        const guardar = () => {
+            const texto = RutaGuiada.serializar(estado);
+            memoria[RutaGuiada.CLAVE_ALMACEN] = texto;
+            try { window.localStorage.setItem(RutaGuiada.CLAVE_ALMACEN, texto); } catch (e) { /* queda en memoria */ }
+        };
+        let estado = RutaGuiada.deserializar(leer());
+
+        const crear = (etiqueta, clase, texto) => {
+            const el = document.createElement(etiqueta);
+            if (clase) el.className = clase;
+            if (texto !== undefined) el.textContent = texto;
+            return el;
+        };
+
+        // Mapa de ruta: una fila por capa, en orden.
+        const lista = document.getElementById('ruta-lista');
+        const filas = {};
+        if (lista) {
+            RutaGuiada.CAPAS.forEach((capa, i) => {
+                const li = crear('li');
+                const enlace = crear('a');
+                enlace.setAttribute('href', '#' + capa.id);
+                enlace.setAttribute('aria-label', `${capa.capa}: ${capa.nombre}. ${capa.descubre} Tiempo estimado: ${capa.tiempo}.`);
+                const marca = crear('span', 'ruta-estado', String(i + 1));
+                marca.setAttribute('aria-hidden', 'true');
+                const texto = crear('span', 'ruta-capa-texto');
+                texto.appendChild(crear('strong', '', capa.nombre));
+                texto.appendChild(crear('span', '', capa.descubre));
+                const meta = crear('span', 'ruta-capa-meta', `${capa.capa}\n${capa.tiempo}`);
+                enlace.appendChild(marca);
+                enlace.appendChild(texto);
+                enlace.appendChild(meta);
+                li.appendChild(enlace);
+                lista.appendChild(li);
+                filas[capa.id] = { li, marca, numero: i + 1 };
+            });
+        }
+
+        // Puentes al final de cada capa (salvo la última): frase que
+        // conecta con la siguiente + saltos discretos a lo útil/juego.
+        RutaGuiada.CAPAS.forEach((capa, i) => {
+            if (!capa.puente) return;
+            const siguienteCapa = RutaGuiada.CAPAS[i + 1];
+            const seccion = document.getElementById(capa.id);
+            if (!seccion) return;
+            const tarjeta = (typeof seccion.querySelector === 'function'
+                && seccion.querySelector('.data-card')) || seccion;
+            if (typeof tarjeta.querySelector === 'function' && tarjeta.querySelector('.ruta-puente')) return;
+            const puente = crear('nav', 'ruta-puente');
+            puente.setAttribute('aria-label', `Siguiente capa tras ${capa.nombre}`);
+            puente.appendChild(crear('p', '', capa.puente));
+            const acciones = crear('div', 'ruta-puente-acciones');
+            const enlace = crear('a', 'ruta-puente-siguiente', `Siguiente: ${siguienteCapa.nombre} →`);
+            enlace.setAttribute('href', '#' + siguienteCapa.id);
+            acciones.appendChild(enlace);
+            [['calculadora-section', 'Saltar a la calculadora'], ['terminal', 'Saltar a la terminal']]
+                .forEach(([destino, etiqueta]) => {
+                    if (capa.id === destino || siguienteCapa.id === destino) return;
+                    const salto = crear('a', 'ruta-puente-salto', etiqueta);
+                    salto.setAttribute('href', '#' + destino);
+                    acciones.appendChild(salto);
+                });
+            puente.appendChild(acciones);
+            tarjeta.appendChild(puente);
+        });
+
+        const pintar = () => {
+            const p = RutaGuiada.progreso(estado);
+            const texto = document.getElementById('ruta-progreso');
+            if (texto) texto.textContent = RutaGuiada.textoProgreso(estado)
+                + (p.completa ? ' · recorrido completo 🌞' : '');
+            const barra = document.getElementById('ruta-barra');
+            if (barra) barra.setAttribute('aria-valuenow', String(p.visitadas));
+            const relleno = document.getElementById('ruta-barra-relleno');
+            if (relleno) relleno.style.width = p.porcentaje + '%';
+            const mini = document.getElementById('ruta-mini');
+            if (mini) {
+                mini.textContent = `${p.visitadas}/${p.total}`;
+                mini.setAttribute('aria-label', `Progreso del recorrido: ${RutaGuiada.textoProgreso(estado)}`);
+            }
+            RutaGuiada.CAPAS.forEach((capa) => {
+                const fila = filas[capa.id];
+                if (!fila) return;
+                const visitada = estado.visitadas.includes(capa.id);
+                if (fila.li.classList) fila.li.classList.toggle('visitada', visitada);
+                fila.marca.textContent = visitada ? '✓' : String(fila.numero);
+            });
+            const continuar = document.getElementById('ruta-continuar');
+            const proxima = RutaGuiada.siguiente(estado);
+            if (continuar) {
+                const mostrar = p.empezada && !p.completa && !!proxima;
+                continuar.hidden = !mostrar;
+                if (mostrar) {
+                    const enlace = document.getElementById('ruta-continuar-enlace');
+                    if (enlace) {
+                        enlace.setAttribute('href', '#' + proxima.id);
+                        enlace.textContent = `▶ Continuar donde ibas: ${proxima.nombre}`;
+                    }
+                    const detalle = document.getElementById('ruta-continuar-progreso');
+                    if (detalle) detalle.textContent = `Llevas ${RutaGuiada.textoProgreso(estado)}`;
+                }
+            }
+            const cierre = document.getElementById('ruta-cierre');
+            if (cierre) cierre.hidden = !p.completa;
+        };
+
+        const marcar = (id) => {
+            if (!RutaGuiada.capaPorId(id) || estado.visitadas.includes(id)) return;
+            estado = RutaGuiada.marcarVisitada(estado, id);
+            guardar();
+            pintar();
+        };
+
+        // Capa visitada al entrar en pantalla; sin IntersectionObserver,
+        // cuentan los clics de la ruta y el ancla inicial.
+        if (typeof window.IntersectionObserver === 'function') {
+            const observador = new window.IntersectionObserver((entradas) => {
+                entradas.forEach((entrada) => {
+                    if (entrada.isIntersecting && entrada.target && entrada.target.id) {
+                        marcar(entrada.target.id);
+                    }
+                });
+            }, { rootMargin: '-30% 0px -55% 0px', threshold: 0 });
+            RutaGuiada.CAPAS.forEach((capa) => {
+                const seccion = document.getElementById(capa.id);
+                if (seccion) observador.observe(seccion);
+            });
+        }
+        if (typeof document.querySelectorAll === 'function') {
+            Array.prototype.forEach.call(
+                document.querySelectorAll('.ruta-camino, .ruta-lista a, .ruta-puente a') || [],
+                (enlace) => {
+                    const destino = (enlace.getAttribute('href') || '').replace(/^#/, '');
+                    enlace.addEventListener('click', () => marcar(destino));
+                });
+        }
+        if (typeof window.location !== 'undefined' && window.location.hash) {
+            marcar(window.location.hash.replace(/^#/, ''));
+        }
+
+        const compartir = document.getElementById('ruta-compartir');
+        if (compartir) {
+            compartir.addEventListener('click', async () => {
+                const aviso = document.getElementById('ruta-cierre-aviso');
+                const url = (typeof window.location !== 'undefined' && window.location.href) || '';
+                const datos = {
+                    title: 'La Resistencia de los Vatios · Termodinámica del Silencio',
+                    text: 'Una historia con datos sobre la crisis eléctrica en Cuba y la autonomía solar.',
+                    url
+                };
+                try {
+                    if (typeof navigator !== 'undefined' && navigator.share) {
+                        await navigator.share(datos);
+                        if (aviso) aviso.textContent = 'Experiencia compartida. Gracias por pasar la luz 🌞';
+                        return;
+                    }
+                    throw new Error('sin Web Share');
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        if (aviso) aviso.textContent = 'Enlace copiado para compartir.';
+                    } catch (e2) {
+                        if (aviso) aviso.textContent = 'Comparte el enlace de esta página desde tu navegador.';
+                    }
+                }
+            });
+        }
+
+        pintar();
+    });
+
     // TYPEWRITER Y APAGÓN
     seguro('testimonios', () => {
         const tEl = document.getElementById('typewriter-text');
