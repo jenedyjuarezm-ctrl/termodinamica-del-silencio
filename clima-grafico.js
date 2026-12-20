@@ -194,7 +194,8 @@ const GraficoClima = (() => {
                         ticks: {
                             color: COLOR.texto,
                             font: fuente,
-                            autoSkip: false,
+                            autoSkip: true,
+                            maxTicksLimit: 6,
                             maxRotation: 0,
                             minRotation: 0,
                             padding: 6

@@ -69,7 +69,8 @@ test('configuración: series intactas, selección dinámica y tooltip claro', ()
     assert.deepEqual(linea.data, meses.map((m) => m.temperatura));
     assert.equal(config.options.animation, false); // modo tranquilo / reducido
     assert.equal(config.data.labels.length, 12);
-    assert.equal(config.options.scales.x.ticks.autoSkip, false); // todos los meses
+    assert.equal(config.options.scales.x.ticks.autoSkip, true); // en móvil, un mes de cada dos
+    assert.equal(config.options.scales.x.ticks.maxTicksLimit, 6);
     assert.equal(linea.tension, 0.38);
     assert.equal(linea.fill, true);
     assert.equal(barras.borderRadius.topLeft, 7);
