@@ -464,7 +464,8 @@ input[type=range].clima-slider:focus-visible {
         background: rgba(20,8,8,0.88);
     }
     #music-toggle { top: 10px; right: 10px; width: 46px; height: 46px; }
-    #modo-toggle { top: 64px; right: 10px; padding: 9px 11px; background: rgba(10,10,15,0.92); }
+    #modo-toggle { top: 62px; right: 10px; min-height: 40px; padding: 6px 9px; gap: 5px; font-size: 0.62rem; letter-spacing: 0.01em; background: rgba(10,10,15,0.88); box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+    #modo-toggle .modo-estado { padding: 1px 6px; }
     .clima-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
     .clima-kpi { padding: 11px 12px; }
     .clima-panel { margin-left: -12px; margin-right: -12px; padding: 16px 10px; }
