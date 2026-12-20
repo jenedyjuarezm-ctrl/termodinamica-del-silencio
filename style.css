@@ -82,13 +82,59 @@ input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; bac
 .sim-result-panel { margin-top: 20px; text-align: center; padding: 20px; border: 1px dashed #555; border-radius: 8px; background: rgba(0,0,0,0.2); transition: border-color 0.3s; }
 
 /* TERMINAL */
-.terminal-container { background-color: #000; border: 1px solid #00ff00; box-shadow: 0 0 15px rgba(0, 255, 0, 0.2), inset 0 0 20px rgba(0, 255, 0, 0.05); padding: 20px; font-family: 'Space Mono', monospace; color: #00ff00; height: 300px; overflow-y: auto; margin-top: 20px; font-size: 0.9rem; border-radius: 5px; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); }
+.terminal-container { background-color: #000; border: 1px solid #00ff00; box-shadow: 0 0 15px rgba(0, 255, 0, 0.2), inset 0 0 20px rgba(0, 255, 0, 0.05); padding: 18px; font-family: 'Space Mono', monospace; color: #00ff00; height: 340px; overflow-y: auto; margin-top: 16px; font-size: 0.9rem; border-radius: 8px; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); scroll-margin-bottom: 120px; }
 #terminal-output { margin-bottom: 10px; white-space: pre-wrap; line-height: 1.4; }
 .terminal-input-line { display: flex; }
 .terminal-input-line .prompt { margin-right: 10px; }
-#terminal-input { background: transparent; border: none; outline: none; color: #00ff00; font-family: 'Space Mono', monospace; font-size: 0.9rem; flex: 1; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); }
+#terminal-input { background: transparent; border: none; outline: none; color: #00ff00; font-family: 'Space Mono', monospace; font-size: 1rem; flex: 1; min-width: 0; text-shadow: 0 0 5px rgba(0, 255, 0, 0.5); scroll-margin-bottom: 140px; }
 .terminal-error { color: #ff3333; }
 .terminal-success { color: #00e5ff; }
+
+/* MISIÓN DE RESCATE DE DATOS (capa 9): batería, chips, expediente, dossier.
+   Verde terminal #00ff00 sobre negro: contraste muy alto; los textos
+   secundarios usan #a7f3a7/#9ca3af para no bajar de legibilidad. */
+#terminal { scroll-margin-top: 96px; scroll-margin-bottom: 96px; }
+.mision-tarjeta { background: #000; border: 1px solid #333; border-left: 4px solid #00ff00; }
+.mision-capa { color: #00ff00; }
+.mision-titulo { font-family: 'Space Mono', monospace; color: #00ff00; overflow-wrap: anywhere; }
+.mision-intro { color: #b8b8b8; }
+.mision-intro strong { color: #00ff00; }
+.mision-panel { margin-top: 20px; padding: 16px; border: 1px solid rgba(0, 255, 0, 0.45); border-radius: 10px; background: rgba(0, 40, 0, 0.35); }
+.mision-bateria-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: #a7f3a7; font-size: 0.82rem; }
+#mision-bateria-valor { color: #00ff00; font-size: 1.05rem; }
+.mision-bateria { height: 14px; margin-top: 8px; border: 1px solid rgba(0, 255, 0, 0.6); border-radius: 999px; overflow: hidden; background: #061206; }
+#mision-bateria-relleno { height: 100%; width: 100%; background: linear-gradient(90deg, #16a34a, #00ff00); transition: width 0.4s ease; }
+.mision-bateria.bateria-media #mision-bateria-relleno { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.mision-bateria.bateria-baja #mision-bateria-relleno { background: linear-gradient(90deg, #dc2626, #f87171); }
+.mision-estado { margin-top: 10px; color: #a7f3a7; font-size: 0.78rem; line-height: 1.5; }
+.mision-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.mision-boton { min-height: 48px; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(0, 255, 0, 0.65); background: #021202; color: #a7f3a7; font-size: 0.8rem; cursor: pointer; }
+.mision-boton:hover, .mision-boton:focus-visible { border-color: #00ff00; color: #fff; }
+.mision-boton-principal { background: #00ff00; color: #000; font-weight: bold; border-color: #00ff00; }
+.mision-boton-principal:hover, .mision-boton-principal:focus-visible { background: #a7f3a7; color: #000; }
+.mision-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mision-chip { min-height: 48px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(0, 255, 0, 0.5); background: rgba(0, 30, 0, 0.6); color: #00ff00; font-family: 'Space Mono', monospace; font-size: 0.82rem; cursor: pointer; }
+.mision-chip:hover, .mision-chip:focus-visible { border-color: #00ff00; color: #fff; }
+.mision-chip.recuperado { border-color: #00e5ff; color: #00e5ff; background: rgba(0, 229, 255, 0.08); }
+.mision-expediente { margin-top: 20px; padding: 16px; border: 1px dashed rgba(0, 255, 0, 0.45); border-radius: 10px; background: rgba(0, 20, 0, 0.4); }
+.mision-expediente h3, .mision-dossier h3 { color: #00ff00; font-size: 0.92rem; margin-bottom: 10px; }
+.mision-expediente ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.mision-expediente li { color: #9ca3af; font-size: 0.88rem; line-height: 1.45; }
+.mision-expediente li.recuperada { color: #d9f99d; }
+.mision-dossier { margin-top: 20px; padding: 18px; border: 1px solid #00e5ff; border-radius: 12px; background: linear-gradient(160deg, rgba(0, 229, 255, 0.10), rgba(0, 40, 0, 0.45)); box-shadow: 0 0 24px rgba(0, 229, 255, 0.18); }
+.mision-dossier p { color: #e5e7eb; line-height: 1.55; }
+.mision-dossier-aviso { margin-top: 10px; color: #a7f3a7; font-size: 0.82rem; min-height: 1.2em; }
+.terminal-linea { margin-top: 4px; overflow-wrap: anywhere; }
+.terminal-comando { margin-top: 12px; color: #a7f3a7; }
+.terminal-alerta { color: #fbbf24; }
+.terminal-apagon { color: #f87171; }
+@media (max-width: 640px) {
+    .terminal-container { height: 320px; padding: 14px; }
+    .terminal-input-line .prompt { display: none; }
+    .mision-boton { flex: 1 1 auto; }
+    .mision-chip { flex: 1 1 30%; }
+}
+
 
 /* BÓVEDA Y FOOTER */
 .data-vault { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }

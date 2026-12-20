@@ -12,19 +12,20 @@
     <meta name="twitter:card" content="summary">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261220-paradoja1">
+    <link rel="stylesheet" href="style.css?v=20261220-mision1">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="data/datos.js?v=20261220-paradoja1"></script>
-    <script defer src="calculadora.js?v=20261220-paradoja1"></script>
-    <script defer src="clima-grafico.js?v=20261220-paradoja1"></script>
-    <script defer src="paradoja-grafico.js?v=20261220-paradoja1"></script>
-    <script defer src="experiencia.js?v=20261220-paradoja1"></script>
-    <script defer src="simulador-apagon.js?v=20261220-paradoja1"></script>
-    <script defer src="app.js?v=20261220-paradoja1"></script>
+    <script defer src="data/datos.js?v=20261220-mision1"></script>
+    <script defer src="calculadora.js?v=20261220-mision1"></script>
+    <script defer src="clima-grafico.js?v=20261220-mision1"></script>
+    <script defer src="paradoja-grafico.js?v=20261220-mision1"></script>
+    <script defer src="mision-terminal.js?v=20261220-mision1"></script>
+    <script defer src="experiencia.js?v=20261220-mision1"></script>
+    <script defer src="simulador-apagon.js?v=20261220-mision1"></script>
+    <script defer src="app.js?v=20261220-mision1"></script>
 </head>
 <body>
     <a class="saltar-contenido data-font" href="#contenido">Saltar al contenido</a>
@@ -349,20 +350,54 @@
             </div>
         </section>
 
-        <!-- 9. TERMINAL OSINT -->
+        <!-- 9. TERMINAL OSINT · MISIÓN DE RESCATE DE DATOS -->
         <section class="scroll-section" id="terminal">
-            <div class="data-card border-muted" style="background: #000; border: 1px solid #333; border-left: 4px solid #00ff00;">
-                <p class="data-font" style="color: #00ff00;">// CAPA 9: TERMINAL DE ACCESO OSINT</p>
-                <h2 style="font-family: monospace; color: #00ff00;">root@cuba-solar:~#</h2>
-                <p class="stat-context" style="color: #888;">Iniciando protocolo de extracción. Escribe <strong style="color: #00ff00;">help</strong> para ver los comandos.</p>
-                
-                <div class="terminal-container" onclick="document.getElementById('terminal-input').focus()">
-                    <div id="terminal-output"></div>
-                    <div class="terminal-input-line">
-                        <span class="prompt">root@cuba-solar:~#</span>
-                        <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" aria-label="Comando de la terminal OSINT. Escribe help para ver los comandos.">
+            <div class="data-card border-muted mision-tarjeta">
+                <p class="data-font mision-capa">// CAPA 9: TERMINAL DE ACCESO OSINT</p>
+                <h2 class="mision-titulo">root@cuba-solar:~#</h2>
+                <p class="stat-context mision-intro"><strong>Misión de rescate de datos.</strong> Eres la operadora de guardia durante el apagón: recupera los <strong>5 archivos de evidencia</strong> antes de que la batería de la misión se agote. Cada archivo cuesta batería; <strong>help</strong> y <strong>estado</strong> son gratis. Puedes escribir comandos o tocar los botones.</p>
+
+                <div class="mision-panel" aria-label="Estado de la misión">
+                    <div class="mision-bateria-fila">
+                        <span class="data-font" id="mision-bateria-etiqueta">🔋 Batería de misión</span>
+                        <strong class="data-font" id="mision-bateria-valor">100 %</strong>
+                    </div>
+                    <div class="mision-bateria" role="progressbar" aria-labelledby="mision-bateria-etiqueta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="mision-bateria-barra">
+                        <div id="mision-bateria-relleno"></div>
+                    </div>
+                    <p class="mision-estado data-font" id="mision-estado">Misión sin iniciar · Evidencias: 0/5</p>
+                    <div class="mision-acciones">
+                        <button type="button" id="mision-iniciar" class="mision-boton mision-boton-principal data-font">▶ Iniciar misión</button>
+                        <button type="button" id="mision-reiniciar" class="mision-boton data-font">↺ Reiniciar misión</button>
                     </div>
                 </div>
+
+                <div class="terminal-container" id="terminal-contenedor">
+                    <div id="terminal-output" role="log" aria-live="polite" aria-label="Respuestas de la terminal"></div>
+                    <div class="terminal-input-line">
+                        <label class="prompt" for="terminal-input">root@cuba-solar:~#</label>
+                        <input type="text" id="terminal-input" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="Comando de la terminal. Escribe help para ver los comandos de la misión.">
+                    </div>
+                </div>
+
+                <div class="mision-chips" id="mision-chips" role="group" aria-label="Comandos de la misión"></div>
+
+                <div class="mision-expediente" aria-label="Expediente de evidencias">
+                    <h3 class="data-font">📌 Expediente de evidencias</h3>
+                    <ul id="mision-expediente-lista"></ul>
+                </div>
+
+                <div class="mision-dossier" id="mision-dossier" hidden>
+                    <h3 class="data-font">★ Dossier de operadora</h3>
+                    <p id="mision-dossier-resumen"></p>
+                    <div class="mision-acciones">
+                        <button type="button" id="mision-descargar" class="mision-boton mision-boton-principal data-font">⬇ Descargar dossier (PNG)</button>
+                        <button type="button" id="mision-copiar" class="mision-boton data-font">⧉ Copiar texto</button>
+                        <button type="button" id="mision-compartir" class="mision-boton data-font">↗ Compartir</button>
+                    </div>
+                    <p class="mision-dossier-aviso" id="mision-dossier-aviso" role="status" aria-live="polite"></p>
+                </div>
+                <noscript><p class="mision-intro">Activa JavaScript para jugar la misión de rescate de datos.</p></noscript>
             </div>
         </section>
 

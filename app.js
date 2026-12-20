@@ -393,38 +393,355 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     seguro('terminal', () => {
-      // TERMINAL
-      const tIn = document.getElementById('terminal-input'), tOut = document.getElementById('terminal-output');
-      if(tOut) tOut.innerHTML = "SISTEMA v2.0\nEscribe 'help'.\n\n";
-      if(tIn && tOut) {
-          const tCont = document.querySelector('.terminal-container');
-          if(tCont) tCont.addEventListener('click', () => tIn.focus());
-          tIn.addEventListener('keydown', function(e) {
-              if (e.key === 'Enter' || e.keyCode === 13) {
-                  e.preventDefault(); const cmd = this.value.trim().toLowerCase(); this.value = '';
-                  tOut.innerHTML += '<div style="margin-top: 5px;">root@cuba-solar:~# ' + cmd + '</div>';
-                  const datosNasa = {}; if (hayDatos) DATOS.climaNasa.meses.forEach(m => { datosNasa[m.clave] = { irr: m.irradiancia, temp: m.temperatura }; });
-                  if (!hayDatos && cmd !== 'clear' && cmd !== 'help' && cmd !== '') { tOut.innerHTML += '<div style="color: #ef4444;">[!] Datos locales no disponibles.</div><br>'; }
-                  else if (cmd === 'clear') { tOut.innerHTML = ''; } 
-                  else if (cmd === 'help') { tOut.innerHTML += '<div style="color: #00ff00; margin-bottom: 5px;">[ COMANDOS ]</div><div>- help: Lista.</div><div>- status: Sesgo.</div><div>- desclasificar: Datos.</div><div>- clima [mes]: NASA.</div><div>- onei: Paradoja.</div><div>- clear: Limpiar.</div><br>'; } 
-                  else if (cmd === 'status') { tOut.innerHTML += '<div style="color: #fbbf24;">[!] Sesgo de no respuesta (' + DATOS.metodologia.negativaEstatalPct + '%).<br>[!] Pivotando a N=' + DATOS.metodologia.encuestadosN + ' y OSINT N=' + DATOS.metodologia.registrosOsint + '.</div><br>'; } 
-                  else if (cmd === 'desclasificar') { tOut.innerHTML += '<div style="color: #f87171;">[!] ACCESO DENEGADO.<br>[OK] ' + DATOS.metodologia.encuestadosN + ' registros primarios cargados.</div><br>'; } 
-                  else if (cmd === 'onei') { const rp = DATOS.paradojaOnei.resumenPorcentual; tOut.innerHTML += '<div style="color: #3b82f6;">[ PARADOJA ONEI ]</div><div>- Gen Total: ' + rp.generacionTotalPct + '%</div><div>- Potencia FV: +' + rp.potenciaFvPct + '%</div><div>- Gen FV Real: ' + rp.generacionFvPct + '%</div><br>'; } 
-                  else if (cmd.startsWith('clima')) {
-                      const partes = cmd.split(' ').filter(p => p.length > 0); let mesInput = partes[1];
-                      const mesesValidos = { 'ene': 'ene', 'enero': 'ene', 'feb': 'feb', 'febrero': 'feb', 'mar': 'mar', 'marzo': 'mar', 'abr': 'abr', 'abril': 'abr', 'may': 'may', 'mayo': 'may', 'jun': 'jun', 'junio': 'jun', 'jul': 'jul', 'julio': 'jul', 'ago': 'ago', 'agosto': 'ago', 'sep': 'sep', 'septiembre': 'sep', 'oct': 'oct', 'octubre': 'oct', 'nov': 'nov', 'noviembre': 'nov', 'dic': 'dic', 'diciembre': 'dic' };
-                      const mesClave = mesesValidos[mesInput];
-                      if (mesClave && datosNasa[mesClave]) {
-                          const d = datosNasa[mesClave]; let p = d.temp > 25 ? -((d.temp - 25) * 1.5).toFixed(0) : 0;
-                          tOut.innerHTML += '<div style="color: #eab308;">[ NASA: ' + mesClave.toUpperCase() + ' ]</div><div>- Irradiancia: ' + d.irr + ' kWh/m²</div><div>- Temperatura: ' + d.temp + ' °C</div><div>- Pérdida: ' + p + '%</div><br>';
-                      } else { tOut.innerHTML += '<div style="color: #ef4444;">[!] Mes no válido o no especificado.</div><br>'; }
-                  } 
-                  else if (cmd !== '') { tOut.innerHTML += '<div style="color: #ef4444;">No reconocido: ' + cmd + '</div><br>'; }
-                  if (tCont) tCont.scrollTop = tCont.scrollHeight;
+      // TERMINAL · MISIÓN DE RESCATE DE DATOS (lógica pura en
+      // mision-terminal.js). La batería de la misión es separada del HUD
+      // de vatios: ese contador solo suma vatios ganados explorando y
+      // gastarlos castigaría explorar. Aquí cada evidencia suma vatios
+      // al HUD como recompensa y la misión gasta su propia batería.
+      const tIn = document.getElementById('terminal-input');
+      const tOut = document.getElementById('terminal-output');
+      const tCont = document.getElementById('terminal-contenedor');
+      if (!tIn || !tOut) return;
+      if (!hayDatos || typeof MisionTerminal === 'undefined') {
+          tOut.textContent = 'SISTEMA v3.0 — [!] Datos locales no disponibles: la misión no puede empezar. Recarga la página.';
+          return;
+      }
+      const M = MisionTerminal;
+      const el = (id) => document.getElementById(id);
+      const bateriaValor = el('mision-bateria-valor');
+      const bateriaBarra = el('mision-bateria-barra');
+      const bateriaRelleno = el('mision-bateria-relleno');
+      const estadoEl = el('mision-estado');
+      const btnIniciar = el('mision-iniciar');
+      const btnReiniciar = el('mision-reiniciar');
+      const chipsEl = el('mision-chips');
+      const expedienteEl = el('mision-expediente-lista');
+      const dossierEl = el('mision-dossier');
+      const dossierResumen = el('mision-dossier-resumen');
+      const dossierAviso = el('mision-dossier-aviso');
+
+      // Persistencia con degradación a memoria si localStorage falla.
+      const memoria = {};
+      const almacen = {
+          getItem: (clave) => {
+              try { return window.localStorage.getItem(clave); }
+              catch (e) { return Object.prototype.hasOwnProperty.call(memoria, clave) ? memoria[clave] : null; }
+          },
+          setItem: (clave, valor) => {
+              memoria[clave] = valor;
+              try { window.localStorage.setItem(clave, valor); } catch (e) {}
+          }
+      };
+
+      let estado = M.deserializar(almacen.getItem(M.CLAVE_ALMACEN));
+      let enCurso = false; // el drenaje solo corre tras pulsar iniciar/continuar
+      let segundosAcumulados = 0;
+
+      const guardar = () => almacen.setItem(M.CLAVE_ALMACEN, M.serializar(estado));
+      const tranquilo = () => experiencia.esTranquilo() || experiencia.movimientoReducido();
+
+      function imprimir(lineas, clase) {
+          (lineas || []).forEach((texto) => {
+              const div = document.createElement('div');
+              div.className = 'terminal-linea' + (clase ? ' ' + clase : '');
+              div.textContent = texto;
+              tOut.appendChild(div);
+          });
+          if (tCont) tCont.scrollTop = tCont.scrollHeight;
+      }
+
+      function pintarExpediente() {
+          if (!expedienteEl) return;
+          expedienteEl.innerHTML = '';
+          M.ARCHIVOS.forEach((archivo) => {
+              const li = document.createElement('li');
+              if (estado.evidencias.includes(archivo.id)) {
+                  li.className = 'recuperada';
+                  li.textContent = '✓ ' + archivo.titulo + ' — ' + archivo.construir(DATOS).resumen;
+              } else {
+                  li.textContent = '· ' + archivo.titulo + ' — pendiente (comando: ' + archivo.comando + ')';
               }
+              expedienteEl.appendChild(li);
           });
       }
+
+      function pintarChips() {
+          if (!chipsEl) return;
+          chipsEl.innerHTML = '';
+          const comandos = M.ARCHIVOS.map((a) => ({
+              texto: a.comando,
+              etiqueta: (estado.evidencias.includes(a.id) ? '✓ ' : '') + a.comando,
+              recuperado: estado.evidencias.includes(a.id),
+              titulo: a.titulo
+          })).concat([
+              { texto: 'help', etiqueta: 'help', titulo: 'Lista de comandos' },
+              { texto: 'estado', etiqueta: 'estado', titulo: 'Batería y progreso' },
+              { texto: 'expediente', etiqueta: 'expediente', titulo: 'Evidencias recuperadas' }
+          ]);
+          comandos.forEach((comando) => {
+              const boton = document.createElement('button');
+              boton.type = 'button';
+              boton.className = 'mision-chip' + (comando.recuperado ? ' recuperado' : '');
+              boton.textContent = comando.etiqueta;
+              boton.setAttribute('aria-label', 'Comando ' + comando.texto + ': ' + comando.titulo
+                  + (comando.recuperado ? ' (ya recuperado; releer es gratis)' : ''));
+              boton.addEventListener('click', () => ejecutar(comando.texto));
+              chipsEl.appendChild(boton);
+          });
+      }
+
+      function pintar() {
+          const bateria = Math.round(estado.bateria);
+          if (bateriaValor) bateriaValor.textContent = bateria + ' %';
+          if (bateriaRelleno) bateriaRelleno.style.width = bateria + '%';
+          if (bateriaBarra) {
+              bateriaBarra.setAttribute('aria-valuenow', String(bateria));
+              bateriaBarra.classList.toggle('bateria-media', bateria <= 50 && bateria > 25);
+              bateriaBarra.classList.toggle('bateria-baja', bateria <= 25);
+          }
+          if (estadoEl) {
+              const faseTexto = {
+                  'sin-iniciar': 'Misión sin iniciar',
+                  activa: enCurso ? 'Misión en curso' : 'Misión en pausa (pulsa Continuar)',
+                  apagada: 'Terminal apagada · lo aprendido se conserva',
+                  completada: 'Misión completada ★'
+              }[estado.fase];
+              estadoEl.textContent = faseTexto + ' · Evidencias: ' + estado.evidencias.length + '/' + M.ARCHIVOS.length
+                  + (estado.reintentos ? ' · Reintentos: ' + estado.reintentos : '')
+                  + (estado.mejorRango ? ' · Mejor rango: ' + estado.mejorRango : '')
+                  + (tranquilo() && estado.fase === 'activa' ? ' · Modo tranquilo: sin cuenta atrás' : '');
+          }
+          if (btnIniciar) {
+              btnIniciar.textContent = estado.fase === 'apagada' ? '⚡ Reintentar (batería de emergencia)'
+                  : estado.fase === 'completada' ? '★ Misión completada'
+                  : estado.fase === 'activa' ? (enCurso ? '● Misión en curso' : '▶ Continuar misión')
+                  : estado.evidencias.length ? '▶ Continuar misión'
+                  : '▶ Iniciar misión';
+              btnIniciar.disabled = estado.fase === 'completada' || (estado.fase === 'activa' && enCurso);
+          }
+          if (dossierEl) {
+              const completa = estado.fase === 'completada';
+              dossierEl.hidden = !completa;
+              if (completa && dossierResumen) {
+                  dossierResumen.textContent = 'Rango: ' + M.rango(estado.bateria, estado.reintentos)
+                      + ' · Batería restante: ' + bateria + ' %'
+                      + (estado.reintentos ? ' · Reintentos: ' + estado.reintentos : '')
+                      + ' · Evidencias: ' + estado.evidencias.length + '/' + M.ARCHIVOS.length
+                      + '. «' + M.FRASE_CIERRE + '»';
+              }
+          }
+          pintarExpediente();
+          pintarChips();
+      }
+
+      function aplicarResultado(resultado) {
+          estado = resultado.estado;
+          if (resultado.tipo === 'limpiar') tOut.innerHTML = '';
+          else imprimir(resultado.lineas,
+              resultado.tipo === 'apagon' ? 'terminal-apagon'
+              : resultado.tipo === 'desconocido' || resultado.tipo === 'error' ? 'terminal-alerta'
+              : resultado.tipo === 'completada' ? 'terminal-success' : '');
+          if (resultado.evidenciaNueva) addWatts(5); // recompensa en el HUD
+          if (estado.fase === 'completada' || estado.fase === 'apagada') enCurso = false;
+          guardar();
+          pintar();
+      }
+
+      function ejecutar(entrada) {
+          const texto = String(entrada || '').trim();
+          if (!texto) return;
+          imprimir(['root@cuba-solar:~# ' + texto], 'terminal-comando');
+          const resultado = M.aplicarComando(estado, texto, DATOS);
+          if (resultado.tipo === 'inicio' || resultado.tipo === 'reintento') enCurso = true;
+          if (resultado.tipo === 'reinicio') enCurso = false;
+          aplicarResultado(resultado);
+      }
+
+      if (tCont) tCont.addEventListener('click', (evento) => {
+          if (evento.target === tCont || evento.target === tOut) tIn.focus();
+      });
+      tIn.addEventListener('keydown', (evento) => {
+          if (evento.key === 'Enter' || evento.keyCode === 13) {
+              evento.preventDefault();
+              const comando = tIn.value;
+              tIn.value = '';
+              ejecutar(comando);
+          }
+      });
+      if (btnIniciar) btnIniciar.addEventListener('click', () => ejecutar('iniciar'));
+      if (btnReiniciar) btnReiniciar.addEventListener('click', () => ejecutar('reiniciar'));
+
+      // Drenaje: 1 punto cada SEGUNDOS_POR_PUNTO en experiencia completa;
+      // en modo tranquilo/reducido no hay cuenta atrás. Pausa con la
+      // pestaña oculta para no castigar salir de la página.
+      const temporizadorMision = setInterval(() => {
+          if (!enCurso || estado.fase !== 'activa' || document.hidden || tranquilo()) return;
+          segundosAcumulados += 1;
+          if (segundosAcumulados < M.SEGUNDOS_POR_PUNTO) return;
+          segundosAcumulados = 0;
+          const resultado = M.drenar(estado, M.SEGUNDOS_POR_PUNTO, false);
+          if (resultado.tipo === 'apagon') aplicarResultado(resultado);
+          else { estado = resultado.estado; guardar(); pintar(); }
+      }, 1000);
+      if (temporizadorMision && typeof temporizadorMision.unref === 'function') temporizadorMision.unref();
+      experiencia.alCambiar(() => pintar());
+
+      // --- Dossier: PNG en cliente sin librerías, copiar y compartir ---
+      function dibujarDossier() {
+          const lienzo = document.createElement('canvas');
+          lienzo.width = 1200; lienzo.height = 1500;
+          const ctx = lienzo.getContext && lienzo.getContext('2d');
+          if (!ctx) return null;
+          const envolver = (texto, x, y, anchoMax, altoLinea) => {
+              const palabras = texto.split(' ');
+              let linea = '';
+              palabras.forEach((palabra) => {
+                  const prueba = linea ? linea + ' ' + palabra : palabra;
+                  if (ctx.measureText(prueba).width > anchoMax && linea) {
+                      ctx.fillText(linea, x, y); y += altoLinea; linea = palabra;
+                  } else linea = prueba;
+              });
+              if (linea) { ctx.fillText(linea, x, y); y += altoLinea; }
+              return y;
+          };
+          ctx.fillStyle = '#020602'; ctx.fillRect(0, 0, 1200, 1500);
+          ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 4; ctx.strokeRect(36, 36, 1128, 1428);
+          ctx.fillStyle = '#00ff00';
+          ctx.font = 'bold 44px "Space Mono", monospace';
+          ctx.fillText('DOSSIER DE OPERADORA', 80, 130);
+          ctx.font = '30px "Space Mono", monospace';
+          ctx.fillStyle = '#a7f3a7';
+          ctx.fillText('Termodinámica del Silencio · Misión de rescate de datos', 80, 185);
+          ctx.fillStyle = '#00e5ff';
+          ctx.font = 'bold 40px "Space Mono", monospace';
+          ctx.fillText('★ ' + M.rango(estado.bateria, estado.reintentos), 80, 270);
+          ctx.fillStyle = '#e5e7eb';
+          ctx.font = '30px "Space Mono", monospace';
+          ctx.fillText('Batería restante: ' + Math.round(estado.bateria) + ' %'
+              + (estado.reintentos ? ' · Reintentos: ' + estado.reintentos : '')
+              + ' · Evidencias: ' + estado.evidencias.length + '/' + M.ARCHIVOS.length, 80, 325);
+          let y = 420;
+          M.ARCHIVOS.forEach((archivo) => {
+              if (!estado.evidencias.includes(archivo.id)) return;
+              const evidencia = archivo.construir(DATOS);
+              ctx.fillStyle = '#00ff00';
+              ctx.font = 'bold 32px "Space Mono", monospace';
+              y = envolver('✓ ' + archivo.titulo, 80, y, 1040, 42);
+              ctx.fillStyle = '#e5e7eb';
+              ctx.font = '28px "Space Mono", monospace';
+              y = envolver(evidencia.resumen, 80, y, 1040, 38);
+              ctx.fillStyle = '#9ca3af';
+              ctx.font = '24px "Space Mono", monospace';
+              y = envolver(evidencia.limite, 80, y, 1040, 34);
+              y += 34;
+          });
+          ctx.fillStyle = '#a7f3a7';
+          ctx.font = 'italic 30px Georgia, serif';
+          y = envolver('«' + M.FRASE_CIERRE + '»', 80, Math.max(y, 1300), 1040, 42);
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '26px "Space Mono", monospace';
+          ctx.fillText('Investigación y data storytelling por Jenedy Juárez', 80, 1420);
+          return lienzo;
+      }
+
+      function avisar(texto) { if (dossierAviso) dossierAviso.textContent = texto; }
+
+      const btnDescargar = el('mision-descargar');
+      if (btnDescargar) btnDescargar.addEventListener('click', () => {
+          const lienzo = dibujarDossier();
+          if (!lienzo) { avisar('Tu navegador no pudo generar la imagen; usa «Copiar texto».'); return; }
+          const descargar = (url) => {
+              const enlace = document.createElement('a');
+              enlace.href = url;
+              enlace.download = 'dossier-operadora.png';
+              document.body.appendChild(enlace);
+              enlace.click();
+              enlace.remove();
+              avisar('Dossier descargado como PNG.');
+          };
+          if (lienzo.toBlob) {
+              lienzo.toBlob((blob) => {
+                  if (blob && window.URL && URL.createObjectURL) descargar(URL.createObjectURL(blob));
+                  else if (lienzo.toDataURL) descargar(lienzo.toDataURL('image/png'));
+                  else avisar('No se pudo generar la imagen; usa «Copiar texto».');
+              }, 'image/png');
+          } else if (lienzo.toDataURL) descargar(lienzo.toDataURL('image/png'));
+          else avisar('No se pudo generar la imagen; usa «Copiar texto».');
+      });
+
+      const copiarTexto = async () => {
+          const texto = M.textoDossier(estado, DATOS);
+          try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(texto);
+                  avisar('Dossier copiado como texto.');
+                  return true;
+              }
+              throw new Error('sin portapapeles');
+          } catch (e) {
+              const area = document.createElement('textarea');
+              area.value = texto;
+              document.body.appendChild(area);
+              area.select();
+              let ok = false;
+              try { ok = document.execCommand('copy'); } catch (err) {}
+              area.remove();
+              avisar(ok ? 'Dossier copiado como texto.' : 'No se pudo copiar automáticamente; escribe dossier en la terminal para verlo.');
+              return ok;
+          }
+      };
+      const btnCopiar = el('mision-copiar');
+      if (btnCopiar) btnCopiar.addEventListener('click', copiarTexto);
+
+      const btnCompartir = el('mision-compartir');
+      if (btnCompartir) btnCompartir.addEventListener('click', async () => {
+          const texto = M.textoDossier(estado, DATOS);
+          try {
+              const lienzo = dibujarDossier();
+              if (lienzo && lienzo.toBlob && navigator.canShare && navigator.share) {
+                  const blob = await new Promise((resolve) => lienzo.toBlob(resolve, 'image/png'));
+                  if (blob) {
+                      const archivo = new File([blob], 'dossier-operadora.png', { type: 'image/png' });
+                      if (navigator.canShare({ files: [archivo] })) {
+                          await navigator.share({ title: 'Dossier de operadora', text: texto, files: [archivo] });
+                          avisar('Dossier compartido.');
+                          return;
+                      }
+                  }
+              }
+              if (navigator.share) {
+                  await navigator.share({ title: 'Dossier de operadora', text: texto });
+                  avisar('Dossier compartido.');
+                  return;
+              }
+              throw new Error('sin Web Share');
+          } catch (e) {
+              if (e && e.name === 'AbortError') return; // la persona canceló
+              avisar('Compartir no está disponible aquí; te copio el dossier como texto.');
+              copiarTexto();
+          }
+      });
+
+      // Arranque: briefing o reanudación sin repetir lo ya recuperado.
+      tOut.innerHTML = '';
+      if (estado.fase === 'completada') {
+          imprimir(['SISTEMA v3.0 · MISIÓN DE RESCATE DE DATOS',
+              '★ Ya completaste la misión. Tu dossier sigue disponible debajo.',
+              ...M.lineasEstado(estado)], 'terminal-success');
+      } else if (estado.evidencias.length || estado.fase !== 'sin-iniciar') {
+          imprimir(['SISTEMA v3.0 · MISIÓN DE RESCATE DE DATOS',
+              'Progreso recuperado: no tendrás que repetir lo ya rescatado.',
+              ...M.lineasEstado(estado),
+              'Pulsa «Continuar misión» o escribe iniciar.'], '');
+      } else {
+          imprimir(['SISTEMA v3.0 · MISIÓN DE RESCATE DE DATOS',
+              'Operadora, la red se cae y 5 archivos de evidencia quedan dentro.',
+              'Pulsa «Iniciar misión», toca los botones de comandos o escribe help.'], '');
+      }
+      guardar();
+      pintar();
     });
+
     // TYPEWRITER Y APAGÓN
     seguro('testimonios', () => {
         const tEl = document.getElementById('typewriter-text');
