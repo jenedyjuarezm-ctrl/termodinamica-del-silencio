@@ -742,6 +742,423 @@ document.addEventListener('DOMContentLoaded', () => {
       pintar();
     });
 
+
+    // SELECTOR DE MODO DE LA TERMINAL (misión / despacho). Independiente
+    // de ambos modos: cambiar de pestaña solo muestra/oculta paneles y
+    // no pierde el progreso de ninguno.
+    seguro('modos-terminal', () => {
+      const tabMision = document.getElementById('tab-mision');
+      const tabDespacho = document.getElementById('tab-despacho');
+      const panelMision = document.getElementById('panel-mision');
+      const panelDespacho = document.getElementById('panel-despacho');
+      if (!tabMision || !tabDespacho || !panelMision || !panelDespacho) return;
+      const pestanas = [
+          { tab: tabMision, panel: panelMision },
+          { tab: tabDespacho, panel: panelDespacho }
+      ];
+      function activar(indice, enfocar) {
+          pestanas.forEach((entrada, i) => {
+              const activa = i === indice;
+              entrada.tab.setAttribute('aria-selected', activa ? 'true' : 'false');
+              entrada.tab.tabIndex = activa ? 0 : -1;
+              entrada.panel.hidden = !activa;
+          });
+          if (enfocar) pestanas[indice].tab.focus();
+      }
+      pestanas.forEach((entrada, i) => {
+          entrada.tab.addEventListener('click', () => activar(i, false));
+          entrada.tab.addEventListener('keydown', (evento) => {
+              if (evento.key === 'ArrowRight' || evento.key === 'ArrowLeft') {
+                  evento.preventDefault();
+                  activar((i + 1) % pestanas.length, true);
+              }
+          });
+      });
+      activar(0, false);
+    });
+
+    // TURNO DE DESPACHO (lógica pura en despacho-terminal.js).
+    // Simulación ilustrativa etiquetada: poner a quien se queja de la
+    // distribución en la silla de quien reparte. Sin puntuación ni nota
+    // moral; al amanecer, parte descriptivo descargable/compartible.
+    seguro('despacho', () => {
+      const D = (typeof DespachoTerminal !== 'undefined') ? DespachoTerminal : null;
+      const el = (id) => document.getElementById(id);
+      const estadoEl = el('despacho-estado');
+      const eventoEl = el('despacho-evento');
+      const sectoresEl = el('despacho-sectores');
+      if (!sectoresEl || !estadoEl) return;
+      if (!D) {
+          estadoEl.textContent = 'El turno de despacho no pudo cargar. Recarga la página.';
+          return;
+      }
+      const presupuestoValor = el('despacho-presupuesto-valor');
+      const presupuestoBarra = el('despacho-presupuesto-barra');
+      const presupuestoRelleno = el('despacho-presupuesto-relleno');
+      const btnIniciar = el('despacho-iniciar');
+      const btnReiniciar = el('despacho-reiniciar');
+      const btnConfirmar = el('despacho-confirmar');
+      const avisoEl = el('despacho-aviso');
+      const consecuenciasEl = el('despacho-consecuencias');
+      const acumuladoEl = el('despacho-acumulado');
+      const parteEl = el('despacho-parte');
+      const parteResumen = el('despacho-parte-resumen');
+      const parteAviso = el('despacho-parte-aviso');
+
+      const memoria = {};
+      const almacen = {
+          getItem: (clave) => {
+              try { return window.localStorage.getItem(clave); }
+              catch (e) { return Object.prototype.hasOwnProperty.call(memoria, clave) ? memoria[clave] : null; }
+          },
+          setItem: (clave, valor) => {
+              memoria[clave] = valor;
+              try { window.localStorage.setItem(clave, valor); } catch (e) {}
+          }
+      };
+      let estado = D.deserializar(almacen.getItem(D.CLAVE_ALMACEN));
+      let ultimasConsecuencias = null;
+      const guardar = () => almacen.setItem(D.CLAVE_ALMACEN, D.serializar(estado));
+      const avisar = (texto) => { if (avisoEl) avisoEl.textContent = texto || ''; };
+      const avisarParte = (texto) => { if (parteAviso) parteAviso.textContent = texto || ''; };
+
+      // Controles por sector, creados una vez y actualizados al pintar.
+      const controles = {};
+      D.SECTORES.forEach((sector) => {
+          const caja = document.createElement('div');
+          caja.className = 'despacho-sector';
+          const cabecera = document.createElement('div');
+          cabecera.className = 'despacho-sector-cabecera';
+          const nombre = document.createElement('span');
+          nombre.className = 'despacho-sector-nombre';
+          nombre.textContent = sector.icono + ' ' + sector.nombre;
+          const chip = document.createElement('span');
+          chip.className = 'despacho-estado-chip';
+          const cifras = document.createElement('span');
+          cifras.className = 'despacho-sector-cifras';
+          cabecera.appendChild(nombre);
+          cabecera.appendChild(chip);
+          cabecera.appendChild(cifras);
+          const fila = document.createElement('div');
+          fila.className = 'despacho-sector-controles';
+          const menos = document.createElement('button');
+          menos.type = 'button';
+          menos.className = 'despacho-paso';
+          menos.textContent = '−';
+          menos.setAttribute('aria-label', 'Quitar energía a ' + sector.nombre);
+          const slider = document.createElement('input');
+          slider.type = 'range';
+          slider.className = 'despacho-slider';
+          slider.min = '0';
+          slider.step = '1';
+          slider.setAttribute('aria-label', 'Energía para ' + sector.nombre + ' (' + D.UNIDAD + ')');
+          const mas = document.createElement('button');
+          mas.type = 'button';
+          mas.className = 'despacho-paso';
+          mas.textContent = '+';
+          mas.setAttribute('aria-label', 'Dar energía a ' + sector.nombre);
+          fila.appendChild(menos);
+          fila.appendChild(slider);
+          fila.appendChild(mas);
+          const coberturaBarra = document.createElement('div');
+          coberturaBarra.className = 'despacho-cobertura';
+          const coberturaRelleno = document.createElement('div');
+          coberturaRelleno.className = 'despacho-cobertura-relleno';
+          coberturaBarra.appendChild(coberturaRelleno);
+          caja.appendChild(cabecera);
+          caja.appendChild(fila);
+          caja.appendChild(coberturaBarra);
+          sectoresEl.appendChild(caja);
+          controles[sector.id] = { chip, cifras, menos, mas, slider, coberturaRelleno };
+
+          const aplicar = (resultado) => {
+              estado = resultado.estado;
+              if (!resultado.ok && resultado.motivo === 'presupuesto') {
+                  avisar('No hay más energía que repartir: para dar a un sector, quita primero a otro. Eso es el dilema.');
+              } else if (resultado.ok) avisar('');
+              guardar();
+              pintar();
+          };
+          menos.addEventListener('click', () => aplicar(D.ajustar(estado, sector.id, -2)));
+          mas.addEventListener('click', () => aplicar(D.ajustar(estado, sector.id, 2)));
+          slider.addEventListener('input', () => aplicar(D.fijar(estado, sector.id, Number(slider.value))));
+      });
+
+      function pintar() {
+          const enCurso = estado.fase === 'en-curso';
+          const ronda = D.RONDAS[Math.min(estado.ronda, D.RONDAS.length - 1)];
+          const pres = D.presupuesto(estado);
+          if (estado.fase === 'sin-iniciar') {
+              estadoEl.textContent = 'Turno sin iniciar · 18:00–06:00 · 4 tramos'
+                  + (estado.turnosCompletados ? ' · Turnos completados: ' + estado.turnosCompletados : '');
+              if (eventoEl) eventoEl.textContent = 'Pulsa «Iniciar turno» para sentarte en la silla de despacho. '
+                  + D.ETIQUETA_ILUSTRATIVA;
+          } else if (estado.fase === 'amanecer') {
+              estadoEl.textContent = '🌅 Amanecer · Turno completado'
+                  + ' · Turnos completados: ' + estado.turnosCompletados;
+              if (eventoEl) eventoEl.textContent = 'La noche terminó. Tu parte de turno está debajo. '
+                  + D.ETIQUETA_ILUSTRATIVA;
+          } else {
+              estadoEl.textContent = 'Tramo ' + (estado.ronda + 1) + '/' + D.RONDAS.length
+                  + ' · ' + ronda.tramo + ' · ' + ronda.titulo;
+              if (eventoEl) eventoEl.textContent = ronda.evento + ' ' + D.ETIQUETA_ILUSTRATIVA;
+          }
+          if (presupuestoValor) {
+              presupuestoValor.textContent = enCurso || estado.fase === 'amanecer'
+                  ? pres.asignado + '/' + pres.disponible + ' repartidas · faltan ' + pres.deficit
+                      + ' para cubrir la demanda (' + pres.demandaTotal + ')'
+                  : '—';
+          }
+          const pctRepartido = pres.disponible > 0 ? Math.round(100 * pres.asignado / pres.disponible) : 0;
+          if (presupuestoRelleno) presupuestoRelleno.style.width = (enCurso ? pctRepartido : 0) + '%';
+          if (presupuestoBarra) presupuestoBarra.setAttribute('aria-valuenow', String(enCurso ? pctRepartido : 0));
+          if (btnIniciar) {
+              btnIniciar.textContent = estado.fase === 'amanecer' ? '↺ Hacer otro turno'
+                  : enCurso ? '● Turno en curso'
+                  : estado.historial.length ? '▶ Continuar turno' : '▶ Iniciar turno';
+              btnIniciar.disabled = enCurso;
+          }
+          if (btnConfirmar) {
+              btnConfirmar.disabled = !enCurso || pres.libre > 0;
+              btnConfirmar.textContent = enCurso && pres.libre > 0
+                  ? '✔ Confirmar reparto (quedan ' + pres.libre + ' sin repartir)'
+                  : '✔ Confirmar reparto';
+          }
+          D.SECTORES.forEach((sector) => {
+              const c = controles[sector.id];
+              const demanda = ronda.demandas[sector.id];
+              const asignado = estado.asignaciones[sector.id] || 0;
+              const pct = enCurso || estado.fase === 'amanecer' ? D.cobertura(estado, sector.id) : 0;
+              const nombreEstado = D.estadoSector(pct);
+              const claseEstado = nombreEstado === 'a oscuras' ? 'oscuras' : nombreEstado;
+              c.chip.textContent = enCurso || estado.fase === 'amanecer' ? nombreEstado : 'en espera';
+              c.chip.className = 'despacho-estado-chip ' + claseEstado;
+              c.cifras.textContent = (enCurso || estado.fase === 'amanecer')
+                  ? asignado + '/' + demanda + ' · ' + pct + ' % de su demanda'
+                  : 'demanda ' + demanda;
+              c.slider.max = String(demanda);
+              c.slider.value = String(asignado);
+              c.slider.disabled = !enCurso;
+              c.slider.setAttribute('aria-valuetext', asignado + ' de ' + demanda + ' (' + pct + ' %)');
+              c.menos.disabled = !enCurso || asignado <= 0;
+              c.mas.disabled = !enCurso || asignado >= demanda || pres.libre <= 0;
+              c.coberturaRelleno.style.width = pct + '%';
+              c.coberturaRelleno.className = 'despacho-cobertura-relleno ' + claseEstado;
+          });
+          if (consecuenciasEl) {
+              consecuenciasEl.innerHTML = '';
+              if (ultimasConsecuencias) {
+                  ultimasConsecuencias.forEach((c) => {
+                      const p = document.createElement('p');
+                      p.textContent = c.nombre + ' (' + c.cobertura + ' %, ' + c.estado + '): ' + c.texto;
+                      consecuenciasEl.appendChild(p);
+                  });
+              } else {
+                  const p = document.createElement('p');
+                  p.className = 'despacho-vacio';
+                  p.textContent = estado.historial.length
+                      ? 'Turno recuperado: tu reparto anterior se conserva.'
+                      : 'Aún no has confirmado ningún reparto.';
+                  consecuenciasEl.appendChild(p);
+              }
+          }
+          if (acumuladoEl) {
+              acumuladoEl.innerHTML = '';
+              if (estado.historial.length) {
+                  const acum = D.acumulado(estado.historial);
+                  D.SECTORES.forEach((sector) => {
+                      const li = document.createElement('li');
+                      const datos = acum.porSector[sector.id];
+                      li.className = 'recuperada';
+                      li.textContent = sector.icono + ' ' + sector.nombre + ': cobertura media '
+                          + datos.coberturaMedia + ' % · '
+                          + String(datos.horasApagon).replace('.', ',')
+                          + ' h de apagón repartidas';
+                      acumuladoEl.appendChild(li);
+                  });
+                  const li = document.createElement('li');
+                  li.textContent = D.descripcionReparto(estado.historial);
+                  acumuladoEl.appendChild(li);
+              }
+          }
+          if (parteEl) {
+              const amanecer = estado.fase === 'amanecer';
+              parteEl.hidden = !amanecer;
+              if (amanecer && parteResumen) {
+                  parteResumen.textContent = D.descripcionReparto(estado.historial)
+                      + ' ' + D.REFLEXION_CIERRE + ' ' + D.ETIQUETA_ILUSTRATIVA;
+              }
+          }
+      }
+
+      function empezar() {
+          estado = D.iniciar(estado);
+          ultimasConsecuencias = null;
+          avisar('');
+          guardar();
+          pintar();
+      }
+      if (btnIniciar) btnIniciar.addEventListener('click', empezar);
+      if (btnReiniciar) btnReiniciar.addEventListener('click', () => {
+          estado = D.reiniciar(estado);
+          ultimasConsecuencias = null;
+          avisar('');
+          guardar();
+          pintar();
+      });
+      const btnOtro = el('despacho-otro');
+      if (btnOtro) btnOtro.addEventListener('click', empezar);
+      if (btnConfirmar) btnConfirmar.addEventListener('click', () => {
+          const resultado = D.confirmar(estado);
+          if (!resultado.ok) {
+              avisar(resultado.lineas.join(' '));
+              return;
+          }
+          estado = resultado.estado;
+          ultimasConsecuencias = resultado.consecuencias;
+          avisar(resultado.amanecer
+              ? '🌅 Amaneció. Este es tu parte de turno.'
+              : 'Reparto confirmado. ' + (resultado.evento || ''));
+          if (resultado.amanecer) addWatts(5); // recompensa en el HUD
+          guardar();
+          pintar();
+      });
+
+      // --- Parte de turno: PNG sin librerías, copiar y compartir ---
+      function dibujarParte() {
+          const lienzo = document.createElement('canvas');
+          lienzo.width = 1200; lienzo.height = 1500;
+          const ctx = lienzo.getContext && lienzo.getContext('2d');
+          if (!ctx) return null;
+          const envolver = (texto, x, y, anchoMax, altoLinea) => {
+              const palabras = texto.split(' ');
+              let linea = '';
+              palabras.forEach((palabra) => {
+                  const prueba = linea ? linea + ' ' + palabra : palabra;
+                  if (ctx.measureText(prueba).width > anchoMax && linea) {
+                      ctx.fillText(linea, x, y); y += altoLinea; linea = palabra;
+                  } else linea = prueba;
+              });
+              if (linea) { ctx.fillText(linea, x, y); y += altoLinea; }
+              return y;
+          };
+          const acum = D.acumulado(estado.historial);
+          ctx.fillStyle = '#020602'; ctx.fillRect(0, 0, 1200, 1500);
+          ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 4; ctx.strokeRect(36, 36, 1128, 1428);
+          ctx.fillStyle = '#00ff00';
+          ctx.font = 'bold 44px "Space Mono", monospace';
+          ctx.fillText('PARTE DE TURNO', 80, 130);
+          ctx.font = '30px "Space Mono", monospace';
+          ctx.fillStyle = '#a7f3a7';
+          ctx.fillText('Despacho nocturno 18:00–06:00 · Termodinámica del Silencio', 80, 185);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '26px "Space Mono", monospace';
+          let y = envolver('⚠ ' + D.ETIQUETA_ILUSTRATIVA, 80, 240, 1040, 36);
+          ctx.fillStyle = '#00e5ff';
+          ctx.font = 'bold 32px "Space Mono", monospace';
+          y = envolver(D.descripcionReparto(estado.historial), 80, y + 30, 1040, 44);
+          y += 30;
+          D.SECTORES.forEach((sector) => {
+              const datos = acum.porSector[sector.id];
+              ctx.fillStyle = '#00ff00';
+              ctx.font = 'bold 32px "Space Mono", monospace';
+              y = envolver(sector.nombre, 80, y, 1040, 42);
+              ctx.fillStyle = '#e5e7eb';
+              ctx.font = '28px "Space Mono", monospace';
+              y = envolver('Cobertura media ' + datos.coberturaMedia + ' % · '
+                  + String(datos.horasApagon).replace('.', ',')
+                  + ' h de apagón repartidas en la noche', 80, y, 1040, 38);
+              y += 26;
+          });
+          ctx.fillStyle = '#a7f3a7';
+          ctx.font = 'italic 30px Georgia, serif';
+          y = envolver(D.REFLEXION_CIERRE, 80, Math.max(y, 1180), 1040, 42);
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = '26px "Space Mono", monospace';
+          ctx.fillText('Investigación y data storytelling por Jenedy Juárez', 80, 1420);
+          return lienzo;
+      }
+
+      const btnDescargar = el('despacho-descargar');
+      if (btnDescargar) btnDescargar.addEventListener('click', () => {
+          const lienzo = dibujarParte();
+          if (!lienzo) { avisarParte('Tu navegador no pudo generar la imagen; usa «Copiar texto».'); return; }
+          const descargar = (url) => {
+              const enlace = document.createElement('a');
+              enlace.href = url;
+              enlace.download = 'parte-de-turno-despacho.png';
+              document.body.appendChild(enlace);
+              enlace.click();
+              enlace.remove();
+              avisarParte('Parte de turno descargado como PNG.');
+          };
+          if (lienzo.toBlob) {
+              lienzo.toBlob((blob) => {
+                  if (blob && window.URL && URL.createObjectURL) descargar(URL.createObjectURL(blob));
+                  else if (lienzo.toDataURL) descargar(lienzo.toDataURL('image/png'));
+                  else avisarParte('No se pudo generar la imagen; usa «Copiar texto».');
+              }, 'image/png');
+          } else if (lienzo.toDataURL) descargar(lienzo.toDataURL('image/png'));
+          else avisarParte('No se pudo generar la imagen; usa «Copiar texto».');
+      });
+
+      const copiarParte = async () => {
+          const texto = D.textoParte(estado);
+          try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(texto);
+                  avisarParte('Parte de turno copiado como texto.');
+                  return true;
+              }
+              throw new Error('sin portapapeles');
+          } catch (e) {
+              const area = document.createElement('textarea');
+              area.value = texto;
+              document.body.appendChild(area);
+              area.select();
+              let ok = false;
+              try { ok = document.execCommand('copy'); } catch (err) {}
+              area.remove();
+              avisarParte(ok ? 'Parte de turno copiado como texto.' : 'No se pudo copiar automáticamente.');
+              return ok;
+          }
+      };
+      const btnCopiar = el('despacho-copiar');
+      if (btnCopiar) btnCopiar.addEventListener('click', copiarParte);
+
+      const btnCompartir = el('despacho-compartir');
+      if (btnCompartir) btnCompartir.addEventListener('click', async () => {
+          const texto = D.textoParte(estado);
+          try {
+              const lienzo = dibujarParte();
+              if (lienzo && lienzo.toBlob && navigator.canShare && navigator.share) {
+                  const blob = await new Promise((resolve) => lienzo.toBlob(resolve, 'image/png'));
+                  if (blob) {
+                      const archivo = new File([blob], 'parte-de-turno-despacho.png', { type: 'image/png' });
+                      if (navigator.canShare({ files: [archivo] })) {
+                          await navigator.share({ title: 'Parte de turno · Despacho nocturno', text: texto, files: [archivo] });
+                          avisarParte('Parte de turno compartido.');
+                          return;
+                      }
+                  }
+              }
+              if (navigator.share) {
+                  await navigator.share({ title: 'Parte de turno · Despacho nocturno', text: texto });
+                  avisarParte('Parte de turno compartido.');
+                  return;
+              }
+              throw new Error('sin Web Share');
+          } catch (e) {
+              if (e && e.name === 'AbortError') return;
+              avisarParte('Compartir no está disponible aquí; te copio el parte como texto.');
+              copiarParte();
+          }
+      });
+
+      guardar();
+      pintar();
+    });
+
     // TYPEWRITER Y APAGÓN
     seguro('testimonios', () => {
         const tEl = document.getElementById('typewriter-text');

@@ -150,6 +150,7 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
         return el;
     };
     crear('div', 'bienvenida').hidden = true;
+    crear('div', 'panel-despacho').hidden = true;
     crear('div', 'blackout-overlay').classList.add('hidden');
     ['music-toggle', 'blackout-btn', 'modo-toggle', 'modo-estado', 'experiencia-estado',
      'bienvenida-titulo', 'bienvenida-cerrar', 'bienvenida-completa', 'bienvenida-tranquila',
@@ -161,6 +162,14 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
      'mision-chips', 'mision-expediente-lista', 'mision-dossier',
      'mision-dossier-resumen', 'mision-dossier-aviso', 'mision-descargar',
      'mision-copiar', 'mision-compartir',
+     'tab-mision', 'tab-despacho', 'panel-mision',
+     'despacho-estado', 'despacho-evento', 'despacho-sectores',
+     'despacho-presupuesto-valor', 'despacho-presupuesto-barra',
+     'despacho-presupuesto-relleno', 'despacho-iniciar', 'despacho-reiniciar',
+     'despacho-confirmar', 'despacho-aviso', 'despacho-consecuencias',
+     'despacho-acumulado', 'despacho-parte', 'despacho-parte-resumen',
+     'despacho-parte-aviso', 'despacho-descargar', 'despacho-copiar',
+     'despacho-compartir', 'despacho-otro',
      'typewriter-text', 'power-switch', 'irradiancia-val', 'temp-val', 'month-name', 'loss-percent',
      'historia', 'datos', 'mapa', 'calculadora-section', 'terminal', 'hero-apagon',
      'apagon-porcentaje', 'apagon-energia', 'apagon-barra', 'apagon-autonomia',
@@ -220,7 +229,7 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
     }
     // Por defecto sin THREE, sin gsap, sin Chart, sin supabase: CDN caídos.
 
-    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'paradoja-grafico.js', 'mision-terminal.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
+    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'paradoja-grafico.js', 'mision-terminal.js', 'despacho-terminal.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
         .map((archivo) => fs.readFileSync(path.join(raiz, archivo), 'utf8'))
         .join('\n;\n');
     vm.runInNewContext(codigo, sandbox, { filename: 'scripts-locales.js' });

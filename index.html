@@ -12,20 +12,21 @@
     <meta name="twitter:card" content="summary">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261220-mision1">
+    <link rel="stylesheet" href="style.css?v=20261220-despacho1">
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="data/datos.js?v=20261220-mision1"></script>
-    <script defer src="calculadora.js?v=20261220-mision1"></script>
-    <script defer src="clima-grafico.js?v=20261220-mision1"></script>
-    <script defer src="paradoja-grafico.js?v=20261220-mision1"></script>
-    <script defer src="mision-terminal.js?v=20261220-mision1"></script>
-    <script defer src="experiencia.js?v=20261220-mision1"></script>
-    <script defer src="simulador-apagon.js?v=20261220-mision1"></script>
-    <script defer src="app.js?v=20261220-mision1"></script>
+    <script defer src="data/datos.js?v=20261220-despacho1"></script>
+    <script defer src="calculadora.js?v=20261220-despacho1"></script>
+    <script defer src="clima-grafico.js?v=20261220-despacho1"></script>
+    <script defer src="paradoja-grafico.js?v=20261220-despacho1"></script>
+    <script defer src="mision-terminal.js?v=20261220-despacho1"></script>
+    <script defer src="despacho-terminal.js?v=20261220-despacho1"></script>
+    <script defer src="experiencia.js?v=20261220-despacho1"></script>
+    <script defer src="simulador-apagon.js?v=20261220-despacho1"></script>
+    <script defer src="app.js?v=20261220-despacho1"></script>
 </head>
 <body>
     <a class="saltar-contenido data-font" href="#contenido">Saltar al contenido</a>
@@ -355,6 +356,14 @@
             <div class="data-card border-muted mision-tarjeta">
                 <p class="data-font mision-capa">// CAPA 9: TERMINAL DE ACCESO OSINT</p>
                 <h2 class="mision-titulo">root@cuba-solar:~#</h2>
+                <p class="stat-context mision-intro">La terminal tiene <strong>dos modos</strong>: rescatar los datos de la crisis o sentarte en la silla de quien reparte la energía una noche en que no alcanza. Cambiar de modo no pierde el progreso de ninguno.</p>
+
+                <div class="terminal-modos" role="tablist" aria-label="Modos de la terminal">
+                    <button type="button" role="tab" id="tab-mision" class="terminal-modo data-font" aria-selected="true" aria-controls="panel-mision">🛰 Misión de rescate</button>
+                    <button type="button" role="tab" id="tab-despacho" class="terminal-modo data-font" aria-selected="false" aria-controls="panel-despacho" tabindex="-1">⚡ Turno de despacho</button>
+                </div>
+
+                <div id="panel-mision" role="tabpanel" aria-labelledby="tab-mision">
                 <p class="stat-context mision-intro"><strong>Misión de rescate de datos.</strong> Eres la operadora de guardia durante el apagón: recupera los <strong>5 archivos de evidencia</strong> antes de que la batería de la misión se agote. Cada archivo cuesta batería; <strong>help</strong> y <strong>estado</strong> son gratis. Puedes escribir comandos o tocar los botones.</p>
 
                 <div class="mision-panel" aria-label="Estado de la misión">
@@ -397,7 +406,55 @@
                     </div>
                     <p class="mision-dossier-aviso" id="mision-dossier-aviso" role="status" aria-live="polite"></p>
                 </div>
-                <noscript><p class="mision-intro">Activa JavaScript para jugar la misión de rescate de datos.</p></noscript>
+                </div>
+
+                <div id="panel-despacho" role="tabpanel" aria-labelledby="tab-despacho" hidden>
+                <p class="stat-context mision-intro"><strong>Turno de despacho.</strong> Es fácil quejarse de la distribución desde la oscuridad de casa. Esta noche repartes tú: de 18:00 a 06:00, en 4 tramos, con una energía que <strong>no alcanza para todos</strong>. Reparte entre hospitales, agua, barrios, industria y alumbrado, y descubre qué se siente al elegir qué duele menos.</p>
+                <p class="despacho-etiqueta data-font">⚠ Escenario ilustrativo: no son datos de despacho reales. Las cifras son unidades de energía (ilustrativas) para sentir el dilema; lo documentado en esta página es la generación en caída y los apagones largos.</p>
+
+                <div class="mision-panel" aria-label="Estado del turno de despacho">
+                    <p class="mision-estado data-font" id="despacho-estado">Turno sin iniciar · 18:00–06:00 · 4 tramos</p>
+                    <div class="mision-bateria-fila">
+                        <span class="data-font" id="despacho-presupuesto-etiqueta">⚡ Energía repartida</span>
+                        <strong class="data-font" id="despacho-presupuesto-valor">—</strong>
+                    </div>
+                    <div class="mision-bateria" role="progressbar" aria-labelledby="despacho-presupuesto-etiqueta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="despacho-presupuesto-barra">
+                        <div id="despacho-presupuesto-relleno"></div>
+                    </div>
+                    <p class="mision-estado" id="despacho-evento" aria-live="polite">Pulsa «Iniciar turno» para sentarte en la silla de despacho.</p>
+                    <div class="mision-acciones">
+                        <button type="button" id="despacho-iniciar" class="mision-boton mision-boton-principal data-font">▶ Iniciar turno</button>
+                        <button type="button" id="despacho-reiniciar" class="mision-boton data-font">↺ Reiniciar turno</button>
+                    </div>
+                </div>
+
+                <div class="despacho-sectores" id="despacho-sectores" aria-label="Reparto de energía por sector"></div>
+
+                <div class="mision-acciones">
+                    <button type="button" id="despacho-confirmar" class="mision-boton mision-boton-principal data-font" disabled>✔ Confirmar reparto</button>
+                </div>
+                <p class="mision-dossier-aviso" id="despacho-aviso" role="status" aria-live="polite"></p>
+
+                <div class="mision-expediente" aria-label="Consecuencias y acumulado de la noche">
+                    <h3 class="data-font">🌙 La noche hasta ahora</h3>
+                    <div id="despacho-consecuencias" aria-live="polite"><p class="despacho-vacio">Aún no has confirmado ningún reparto.</p></div>
+                    <ul id="despacho-acumulado"></ul>
+                </div>
+
+                <div class="mision-dossier" id="despacho-parte" hidden>
+                    <h3 class="data-font">🌅 Parte de turno · Amanecer</h3>
+                    <p id="despacho-parte-resumen"></p>
+                    <div class="mision-acciones">
+                        <button type="button" id="despacho-descargar" class="mision-boton mision-boton-principal data-font">⬇ Descargar parte (PNG)</button>
+                        <button type="button" id="despacho-copiar" class="mision-boton data-font">⧉ Copiar texto</button>
+                        <button type="button" id="despacho-compartir" class="mision-boton data-font">↗ Compartir</button>
+                        <button type="button" id="despacho-otro" class="mision-boton data-font">↺ Hacer otro turno</button>
+                    </div>
+                    <p class="mision-dossier-aviso" id="despacho-parte-aviso" role="status" aria-live="polite"></p>
+                </div>
+                </div>
+
+                <noscript><p class="mision-intro">Activa JavaScript para jugar la misión de rescate de datos y el turno de despacho.</p></noscript>
             </div>
         </section>
 
