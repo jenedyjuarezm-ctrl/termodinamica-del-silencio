@@ -215,7 +215,7 @@ function crearPagina({ almacen, prefiereReducido = false, conThree = false, char
     }
     // Por defecto sin THREE, sin gsap, sin Chart, sin supabase: CDN caídos.
 
-    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
+    const codigo = ['data/datos.js', 'calculadora.js', 'clima-grafico.js', 'paradoja-grafico.js', 'experiencia.js', 'simulador-apagon.js', 'app.js']
         .map((archivo) => fs.readFileSync(path.join(raiz, archivo), 'utf8'))
         .join('\n;\n');
     vm.runInNewContext(codigo, sandbox, { filename: 'scripts-locales.js' });

@@ -476,3 +476,57 @@ input[type=range].clima-slider:focus-visible {
     .chart-wrapper.clima-chart { height: 320px; }
     .clima-kpi-valor { font-size: 1.18rem; }
 }
+
+/* ============================================================
+   GRÁFICO PARADOJA ONEI: panel, chips de leyenda con variación
+   y lienzo con aire, en el mismo lenguaje que el climático.
+   ============================================================ */
+.paradoja-panel {
+    margin-top: 22px; padding: clamp(16px, 4vw, 24px);
+    background: radial-gradient(120% 140% at 50% 0%, rgba(56,189,248,0.09) 0%, rgba(0,0,0,0.45) 55%);
+    border: 1px solid rgba(56,189,248,0.28); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(186,230,253,0.12), 0 18px 40px rgba(0,0,0,0.45);
+}
+.paradoja-leyenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.paradoja-chip {
+    padding: 11px 12px; border-radius: 12px; min-width: 0;
+    background: rgba(10,10,15,0.72); border: 1px solid var(--grid-line);
+    border-top: 3px solid var(--chip-color, #a8a29e);
+}
+.paradoja-chip-nombre {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--text-muted); line-height: 1.35;
+}
+.paradoja-chip-linea {
+    flex: none; width: 16px; height: 4px; border-radius: 999px;
+    background: var(--chip-color, #a8a29e);
+    box-shadow: 0 0 9px var(--chip-color, #a8a29e);
+}
+.paradoja-chip-variacion {
+    display: block; margin-top: 6px; line-height: 1.05;
+    font-size: clamp(1.15rem, 4.6vw, 1.55rem); font-weight: 700;
+    color: var(--chip-color, #fff); white-space: nowrap;
+}
+.paradoja-chip-detalle { display: block; margin-top: 3px; font-size: 0.64rem; color: var(--text-muted); }
+.chart-wrapper.paradoja-chart {
+    height: 330px; margin-top: 14px; padding: 12px 8px 6px;
+    background: radial-gradient(110% 120% at 50% 0%, rgba(56,189,248,0.07) 0%, rgba(0,0,0,0.5) 60%);
+    border: 1px solid rgba(56,189,248,0.30); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(186,230,253,0.10), inset 0 0 34px rgba(2,132,199,0.10), 0 16px 36px rgba(0,0,0,0.5);
+}
+.paradoja-anotacion {
+    margin-top: 14px; color: var(--text-muted); font-size: 0.76rem; line-height: 1.55;
+}
+@media (max-width: 640px) {
+    .paradoja-panel { margin-left: -12px; margin-right: -12px; padding: 16px 10px; }
+    .paradoja-leyenda { gap: 8px; }
+    .paradoja-chip { padding: 10px 9px; }
+    .paradoja-chip-nombre { font-size: 0.58rem; gap: 5px; }
+    .paradoja-chip-linea { width: 12px; }
+    .chart-wrapper.paradoja-chart { height: 340px; padding: 10px 2px 4px; }
+}
+@media (max-width: 380px) {
+    .chart-wrapper.paradoja-chart { height: 320px; }
+    .paradoja-chip-variacion { font-size: 1.05rem; }
+}

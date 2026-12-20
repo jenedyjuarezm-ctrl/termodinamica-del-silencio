@@ -194,7 +194,43 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         if (!hayDatos) return;
 
-        crearGrafica('paradoxChart', { type: 'line', data: { labels: DATOS.paradojaOnei.anios, datasets: DATOS.paradojaOnei.series.map((serie, i) => ({ label: serie.etiqueta, data: serie.valores, borderColor: ['#3b82f6', '#10b981', '#ef4444'][i], borderWidth: 3 })) }, options: { responsive: true, maintainAspectRatio: false, animation: animacion } });
+        // Paradoja ONEI indexada a 2020 = 100 (paradoja-grafico.js):
+        // en crudo las escalas son incompatibles y la divergencia no se ve.
+        const hayGraficoParadoja = typeof GraficoParadoja !== 'undefined' && !!GraficoParadoja;
+        if (hayGraficoParadoja) {
+            crearGrafica('paradoxChart', GraficoParadoja.crearConfiguracion(DATOS.paradojaOnei, animacion));
+            const leyendaParadoja = document.getElementById('paradoja-leyenda');
+            if (leyendaParadoja && typeof document.createElement === 'function') {
+                GraficoParadoja.preparar(DATOS.paradojaOnei).forEach((serie) => {
+                    const chip = document.createElement('div');
+                    chip.className = 'paradoja-chip';
+                    if (chip.style && typeof chip.style.setProperty === 'function') chip.style.setProperty('--chip-color', serie.color);
+                    const nombre = document.createElement('span');
+                    nombre.className = 'paradoja-chip-nombre';
+                    const linea = document.createElement('span');
+                    linea.className = 'paradoja-chip-linea';
+                    linea.setAttribute('aria-hidden', 'true');
+                    nombre.appendChild(linea);
+                    const textoNombre = document.createElement('span');
+                    textoNombre.textContent = serie.corto;
+                    nombre.appendChild(textoNombre);
+                    const variacion = document.createElement('strong');
+                    variacion.className = 'paradoja-chip-variacion';
+                    variacion.textContent = GraficoParadoja.formatearVariacion(serie.variacion);
+                    const detalle = document.createElement('span');
+                    detalle.className = 'paradoja-chip-detalle';
+                    detalle.textContent = `${DATOS.paradojaOnei.anios[0]} → ${DATOS.paradojaOnei.anios[DATOS.paradojaOnei.anios.length - 1]}`;
+                    chip.appendChild(nombre);
+                    chip.appendChild(variacion);
+                    chip.appendChild(detalle);
+                    leyendaParadoja.appendChild(chip);
+                });
+            }
+            const anotacionParadoja = document.getElementById('paradoja-anotacion');
+            if (anotacionParadoja) anotacionParadoja.textContent = GraficoParadoja.anotacion(DATOS.paradojaOnei);
+        } else {
+            avisarSinGrafica(document.getElementById('paradoxChart'));
+        }
 
         const mesesClima = DATOS.climaNasa.meses;
         const irr = mesesClima.map(m => m.irradiancia), temp = mesesClima.map(m => m.temperatura);

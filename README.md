@@ -8,6 +8,7 @@ Experiencia web narrativa e interactiva sobre la crisis eléctrica en Cuba y la 
 
 - Recorrido por capas (scroll) con estética de terminal: el colapso de la generación, la paradoja de la eficiencia según la ONEI, el clima según NASA POWER, el mapa OSINT de instalaciones solares, los testimonios de los 32 encuestados y la inversión por sector.
 - Gráficas interactivas (Chart.js), fondo de partículas 3D (Three.js), animaciones (GSAP) y música lofi generada en el navegador.
+- La paradoja ONEI se grafica indexada a 2020 = 100 (potencia instalada frente a generación), porque en valores crudos las escalas son incompatibles y la divergencia no se ve; el tooltip muestra también el valor registrado.
 - Simulador de resiliencia: ajusta paneles (kWp) y batería (kWh) para ver si un sistema aguantaría un apagón de 12 horas.
 - **Calculadora de autonomía** (capa 8.5): selecciona equipos esenciales con vatios editables, horas de apagón y supuestos visibles (pérdidas, descarga útil, margen, horas de sol pico, vatios por panel) y estima consumo (Wh), rango orientativo de batería (kWh) y de paneles (kWp y número de paneles).
 - Terminal OSINT con comandos: `help`, `status`, `desclasificar`, `onei`, `clima [mes]` y `clear`.
